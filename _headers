@@ -1,0 +1,53 @@
+# Cloudflare Pages custom headers for atp.synctek.io
+# Specification: https://developers.cloudflare.com/pages/configuration/headers/
+
+# ── Global security headers ────────────────────────────────────────────────────
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  X-XSS-Protection: 1; mode=block
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'none'; img-src 'self' data:; font-src 'self'
+
+# ── JSON-LD Context ────────────────────────────────────────────────────────────
+# The context file has no extension. Serve with correct Content-Type.
+/v0.2/context
+  Content-Type: application/ld+json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400, stale-while-revalidate=3600
+
+# ── JSON Schema ────────────────────────────────────────────────────────────────
+/v0.2/schema/*.json
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400, stale-while-revalidate=3600
+
+# ── Issuer Registry ────────────────────────────────────────────────────────────
+/registry/issuers.json
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600, stale-while-revalidate=300
+
+# ── DID Documents ──────────────────────────────────────────────────────────────
+# DID documents must be served with correct content type per did:web spec
+/issuers/*/did.json
+  Content-Type: application/did+ld+json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600, stale-while-revalidate=300
+
+# ── All other JSON files ───────────────────────────────────────────────────────
+/*.json
+  Content-Type: application/json; charset=utf-8
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+
+# ── HTML pages ─────────────────────────────────────────────────────────────────
+/*.html
+  Cache-Control: public, max-age=300, stale-while-revalidate=60
+
+/
+  Cache-Control: public, max-age=300, stale-while-revalidate=60
+
+/spec/v0.2/
+  Cache-Control: public, max-age=300, stale-while-revalidate=60

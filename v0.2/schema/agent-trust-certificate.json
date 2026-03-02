@@ -1,0 +1,526 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://atp.synctek.io/v0.2/schema/agent-trust-certificate.json",
+  "title": "Agent Trust Certificate",
+  "description": "JSON Schema for ATP v0.2 Agent Trust Certificates. Certificates conforming to this schema are valid W3C Verifiable Credentials 2.0 with an ATP-specific credential subject.",
+  "type": "object",
+  "required": ["@context", "type", "id", "issuer", "validFrom", "validUntil", "credentialSubject", "proof"],
+  "properties": {
+
+    "@context": {
+      "type": "array",
+      "description": "JSON-LD context array. Must include the W3C VC 2.0 context and the ATP v0.2 context.",
+      "prefixItems": [
+        { "type": "string", "const": "https://www.w3.org/ns/credentials/v2" },
+        { "type": "string", "const": "https://atp.synctek.io/v0.2/context" }
+      ],
+      "items": { "type": "string" },
+      "minItems": 2
+    },
+
+    "type": {
+      "type": "array",
+      "description": "Credential type. Must include both VerifiableCredential and AgentTrustCertificate.",
+      "contains": { "const": "VerifiableCredential" },
+      "items": { "type": "string" },
+      "allOf": [
+        { "contains": { "const": "VerifiableCredential" } },
+        { "contains": { "const": "AgentTrustCertificate" } }
+      ]
+    },
+
+    "id": {
+      "type": "string",
+      "description": "Unique certificate identifier. Recommended format: urn:atp:cert:{year}:{namespace}:{agent}:{timestamp}Z",
+      "pattern": "^urn:atp:cert:"
+    },
+
+    "issuer": {
+      "type": "object",
+      "description": "The authority that issued this certificate.",
+      "required": ["id", "name", "type"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "DID of the issuer. Must use did:web with role-based path (not internal department names).",
+          "pattern": "^did:web:"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable issuer name.",
+          "maxLength": 128
+        },
+        "type": {
+          "type": "string",
+          "const": "AgentTrustIssuer"
+        }
+      }
+    },
+
+    "validFrom": {
+      "type": "string",
+      "description": "ISO 8601 datetime when the certificate becomes valid.",
+      "format": "date-time"
+    },
+
+    "validUntil": {
+      "type": "string",
+      "description": "ISO 8601 datetime when the certificate expires. Maximum validity by tier: Platinum/Gold 30d, Silver 60d, Bronze 90d, Unrated 30d.",
+      "format": "date-time"
+    },
+
+    "credentialSchema": {
+      "type": "object",
+      "description": "Reference to this JSON Schema.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "const": "https://atp.synctek.io/v0.2/schema/agent-trust-certificate.json"
+        },
+        "type": {
+          "type": "string",
+          "const": "JsonSchema"
+        }
+      }
+    },
+
+    "credentialSubject": {
+      "type": "object",
+      "description": "The core ATP trust data about the certified agent service.",
+      "required": ["id", "type", "name", "version", "trustTier", "trustScore", "evaluationTimestamp", "qualityProfile", "securityProfile", "operationalProfile", "governanceProfile", "attestations"],
+      "properties": {
+
+        "id": {
+          "type": "string",
+          "description": "DID of the certified agent service. Must be resolvable for Gold and Platinum tier.",
+          "pattern": "^did:"
+        },
+
+        "type": {
+          "type": "string",
+          "const": "AgentService"
+        },
+
+        "name": {
+          "type": "string",
+          "description": "Human-readable name of the agent service.",
+          "maxLength": 128
+        },
+
+        "version": {
+          "type": "string",
+          "description": "Semantic version (semver 2.0.0) of the agent service. Pre-release versions (e.g. 1.0.0-beta.1) are capped at Silver tier.",
+          "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+        },
+
+        "trustTier": {
+          "type": "string",
+          "description": "Categorical trust tier derived from the computed trustScore and required conditions.",
+          "enum": ["Platinum", "Gold", "Silver", "Bronze", "Unrated"]
+        },
+
+        "trustScore": {
+          "description": "Numeric composite trust score (0-100). Weighted sum of quality (35%), security (30%), operational (20%), governance (15%) profile scores. A score of 0 MUST reflect actual evaluation failure, not a default/placeholder value. Use scoreUnavailable:true and omit trustScore if score cannot be computed.",
+          "oneOf": [
+            { "type": "integer", "minimum": 0, "maximum": 100 },
+            { "type": "null" }
+          ]
+        },
+
+        "scoreUnavailable": {
+          "type": "boolean",
+          "description": "Set to true only when required metrics are missing and the score cannot be computed. When true, trustScore must be null and trustTier must be Unrated."
+        },
+
+        "evaluationTimestamp": {
+          "type": "string",
+          "description": "ISO 8601 datetime when the evaluation was performed. Must be within 7 days of proof.created.",
+          "format": "date-time"
+        },
+
+        "qualityProfile": {
+          "$ref": "#/$defs/QualityProfile"
+        },
+
+        "securityProfile": {
+          "$ref": "#/$defs/SecurityProfile"
+        },
+
+        "operationalProfile": {
+          "$ref": "#/$defs/OperationalProfile"
+        },
+
+        "governanceProfile": {
+          "$ref": "#/$defs/GovernanceProfile"
+        },
+
+        "attestations": {
+          "type": "array",
+          "description": "Array of independently verifiable claims. Must contain at least 1 attestation. Gold/Platinum require at least 3 covering quality, security, and operational categories.",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Attestation" }
+        },
+
+        "proofs": {
+          "type": "array",
+          "description": "Multi-issuer profile-level proofs for composite certificates.",
+          "items": { "$ref": "#/$defs/ProfileProof" }
+        },
+
+        "dependencies": {
+          "type": "array",
+          "description": "Trust dependencies on other agent services. Used for cascading trust failure detection.",
+          "items": { "$ref": "#/$defs/TrustDependency" }
+        },
+
+        "scoreJumpJustification": {
+          "type": "string",
+          "description": "URL to signed score-jump justification document. Required when trustScore is more than 15 points above the trailing 3-certificate average.",
+          "format": "uri"
+        }
+      }
+    },
+
+    "proof": {
+      "$ref": "#/$defs/Proof",
+      "description": "Top-level Ed25519 signature over the canonical JSON of this credential. Required for W3C VC 2.0 compliance."
+    }
+  },
+
+  "$defs": {
+
+    "RatioMetricValue": {
+      "type": "object",
+      "description": "A ratio metric value (0.0 to 1.0) with cryptographic commitment and attestation provenance.",
+      "required": ["value", "commitment", "attestedBy"],
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "method": {
+          "type": "string",
+          "description": "Measurement method used.",
+          "maxLength": 128
+        },
+        "sampleSize": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scenarioCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "commitment": {
+          "type": "string",
+          "description": "SHA-256 hash commitment. Format: sha256:<hex>",
+          "pattern": "^sha256:[0-9a-f]+"
+        },
+        "nonce_hint": {
+          "type": "string",
+          "description": "First 4 characters of the lowercase hex-encoded commitment nonce.",
+          "pattern": "^[0-9a-f]{4}$"
+        },
+        "attestedBy": {
+          "type": "string",
+          "description": "DID of the attesting issuer.",
+          "pattern": "^did:"
+        }
+      }
+    },
+
+    "QualityProfile": {
+      "type": "object",
+      "description": "Quality metrics capturing reliability and correctness of the agent's outputs.",
+      "required": ["testPassRate", "codeCoverage"],
+      "properties": {
+        "testPassRate":              { "$ref": "#/$defs/RatioMetricValue" },
+        "codeCoverage":              { "$ref": "#/$defs/RatioMetricValue" },
+        "vtePassRate":               { "$ref": "#/$defs/RatioMetricValue" },
+        "documentationCompleteness": { "$ref": "#/$defs/RatioMetricValue" },
+        "dependencyHealth": {
+          "type": "object",
+          "properties": {
+            "vulnerabilities": {
+              "type": "object",
+              "properties": {
+                "critical": { "type": "integer", "minimum": 0 },
+                "high":     { "type": "integer", "minimum": 0 },
+                "medium":   { "type": "integer", "minimum": 0 },
+                "low":      { "type": "integer", "minimum": 0 }
+              }
+            },
+            "outdatedDependencies": { "type": "integer", "minimum": 0 },
+            "totalDependencies":    { "type": "integer", "minimum": 0 },
+            "lastScanTimestamp":    { "type": "string", "format": "date-time" },
+            "commitment":           { "type": "string", "pattern": "^sha256:[0-9a-f]+" },
+            "attestedBy":           { "type": "string", "pattern": "^did:" }
+          }
+        },
+        "issuer": { "$ref": "#/$defs/ProfileIssuer" },
+        "proof":  { "$ref": "#/$defs/Proof" }
+      }
+    },
+
+    "SecurityProfile": {
+      "type": "object",
+      "description": "Security metrics capturing the agent's resistance to attack and handling of sensitive data.",
+      "required": ["lastSecurityReview", "authenticationRequired", "encryptionInTransit", "encryptionAtRest", "incidentCount90d"],
+      "properties": {
+        "lastSecurityReview": {
+          "type": "object",
+          "required": ["timestamp", "reviewer"],
+          "properties": {
+            "timestamp":        { "type": "string", "format": "date-time" },
+            "reviewer":         { "type": "string", "pattern": "^did:" },
+            "findingsSeverity": {
+              "type": "object",
+              "properties": {
+                "critical": { "type": "integer", "minimum": 0 },
+                "high":     { "type": "integer", "minimum": 0 },
+                "medium":   { "type": "integer", "minimum": 0 },
+                "low":      { "type": "integer", "minimum": 0 }
+              }
+            },
+            "commitment": { "type": "string", "pattern": "^sha256:[0-9a-f]+" }
+          }
+        },
+        "authenticationRequired":  { "type": "boolean" },
+        "authMethods":             { "type": "array", "items": { "type": "string" } },
+        "dataClassificationMax":   { "type": "string", "enum": ["public", "internal", "confidential", "restricted"] },
+        "encryptionInTransit":     { "type": "boolean" },
+        "encryptionAtRest":        { "type": "boolean" },
+        "secretsExposureRisk":     { "type": "string", "enum": ["none", "low", "medium", "high", "critical"] },
+        "incidentCount90d":        { "type": "integer", "minimum": 0 },
+        "mttr": {
+          "type": "object",
+          "description": "Mean time to recover from security incidents (90-day window). value must be null if no incidents.",
+          "required": ["value", "unit"],
+          "properties": {
+            "value": {
+              "oneOf": [
+                { "type": "number", "minimum": 0 },
+                { "type": "null" }
+              ]
+            },
+            "unit": { "type": "string", "enum": ["hours", "minutes"] },
+            "note": { "type": "string", "maxLength": 512 }
+          }
+        },
+        "complianceFrameworks": { "type": "array", "items": { "type": "string" } },
+        "threatModelCurrent":   { "type": "boolean" },
+        "commitment":           { "type": "string", "pattern": "^sha256:[0-9a-f]+" },
+        "attestedBy":           { "type": "string", "pattern": "^did:" },
+        "issuer": { "$ref": "#/$defs/ProfileIssuer" },
+        "proof":  { "$ref": "#/$defs/Proof" }
+      }
+    },
+
+    "OperationalProfile": {
+      "type": "object",
+      "description": "Operational metrics capturing the agent's reliability as a service.",
+      "required": ["incidentCount30d"],
+      "properties": {
+        "uptimeSLA": {
+          "type": "object",
+          "properties": {
+            "target":     { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+            "measured":   { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+            "period":     { "type": "string" },
+            "commitment": { "type": "string", "pattern": "^sha256:[0-9a-f]+" }
+          }
+        },
+        "meanResponseTime": {
+          "type": "object",
+          "properties": {
+            "value":      { "type": "number", "minimum": 0 },
+            "unit":       { "type": "string", "enum": ["ms", "s"] },
+            "percentile": { "type": "string", "enum": ["p50", "p75", "p95", "p99", "p999"] },
+            "commitment": { "type": "string", "pattern": "^sha256:[0-9a-f]+" }
+          }
+        },
+        "incidentCount30d": { "type": "integer", "minimum": 0 },
+        "mttrHours": {
+          "description": "Mean time to recover from all operational incidents (30-day window). Null if no incidents. Distinct from securityProfile.mttr (90-day security incidents).",
+          "oneOf": [
+            { "type": "number", "minimum": 0 },
+            { "type": "null" }
+          ]
+        },
+        "rollbackCapable":    { "type": "boolean" },
+        "monitoringEnabled":  { "type": "boolean" },
+        "alertingConfigured": { "type": "boolean" },
+        "attestedBy":         { "type": "string", "pattern": "^did:" },
+        "issuer": { "$ref": "#/$defs/ProfileIssuer" },
+        "proof":  { "$ref": "#/$defs/Proof" }
+      }
+    },
+
+    "GovernanceProfile": {
+      "type": "object",
+      "description": "Governance metrics capturing the agent's process discipline.",
+      "required": ["selfAuditGrade"],
+      "properties": {
+        "selfAuditGrade": {
+          "type": "string",
+          "description": "System health self-audit grade. Grade ordering: A > B+ > B- > C > D > F.",
+          "enum": ["A", "B+", "B-", "C", "D", "F"]
+        },
+        "selfAuditChecks": {
+          "type": "object",
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "pass":  { "type": "integer", "minimum": 0 },
+            "warn":  { "type": "integer", "minimum": 0 },
+            "fail":  { "type": "integer", "minimum": 0 }
+          }
+        },
+        "gateCompletionRate":       { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "separationOfDutyEnforced": { "type": "boolean" },
+        "ledgerIntegrity":          { "type": "string", "enum": ["verified", "unverified", "degraded", "failed"] },
+        "signedLedger":             { "type": "boolean" },
+        "policySnapshotsAvailable": { "type": "boolean" },
+        "lastGovernanceAudit":      { "type": "string", "format": "date-time" },
+        "violationCount24h":        { "type": "integer", "minimum": 0 },
+        "commitment":               { "type": "string", "pattern": "^sha256:[0-9a-f]+" },
+        "attestedBy":               { "type": "string", "pattern": "^did:" },
+        "issuer": { "$ref": "#/$defs/ProfileIssuer" },
+        "proof":  { "$ref": "#/$defs/Proof" }
+      }
+    },
+
+    "Attestation": {
+      "type": "object",
+      "description": "An independently verifiable claim with cryptographic proof.",
+      "required": ["id", "claim", "result", "method", "proofType", "proof", "attestedBy", "attestedAt"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique attestation identifier. Format: urn:atp:att:{uuid}",
+          "pattern": "^urn:atp:att:"
+        },
+        "claim": {
+          "type": "string",
+          "description": "Human-readable claim statement. Must not reveal internal architecture.",
+          "maxLength": 256
+        },
+        "result": {
+          "type": "boolean",
+          "description": "Whether the claim evaluated to true."
+        },
+        "method": {
+          "type": "string",
+          "description": "Method used to evaluate the claim.",
+          "maxLength": 128
+        },
+        "proofType": {
+          "type": "string",
+          "enum": ["hash_commitment", "signed_report_reference", "selective_disclosure", "range_proof", "ed25519_signature"]
+        },
+        "proof": {
+          "type": "object",
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "enum": ["Sha256HashCommitment", "SelectiveDisclosure", "SignedReportReference", "Ed25519Signature2020", "RangeProof"]
+            },
+            "commitment":          { "type": "string", "pattern": "^sha256:[0-9a-f]+" },
+            "nonce":               { "type": "string" },
+            "note":                { "type": "string", "maxLength": 512 },
+            "disclosedValue":      { "type": "string" },
+            "threshold":           { "type": "number" },
+            "exactValueDisclosed": { "type": "boolean" },
+            "reportHash":          { "type": "string", "pattern": "^sha256:[0-9a-f]+" },
+            "ledgerEntry":         { "type": "string" },
+            "verificationEndpoint":{ "type": "string", "format": "uri" }
+          }
+        },
+        "attestedBy": {
+          "type": "string",
+          "description": "DID of the attesting issuer.",
+          "pattern": "^did:"
+        },
+        "attestedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+
+    "ProfileIssuer": {
+      "type": "object",
+      "description": "Issuer metadata for a profile-level signature.",
+      "properties": {
+        "id":         { "type": "string", "pattern": "^did:web:" },
+        "name":       { "type": "string", "maxLength": 128 },
+        "type":       { "type": "string", "const": "AgentTrustIssuer" },
+        "issuerTier": { "type": "string", "enum": ["self-attested", "api-sourced", "co-signed", "enterprise"] }
+      }
+    },
+
+    "ProfileProof": {
+      "type": "object",
+      "description": "A proof entry in the multi-issuer proofs array.",
+      "required": ["profileType", "issuerDid", "issuerTier", "verificationMethod", "proofValue", "cryptosuite", "created"],
+      "properties": {
+        "profileType":        { "type": "string", "enum": ["quality", "security", "operational", "governance"] },
+        "issuerDid":          { "type": "string", "pattern": "^did:web:" },
+        "issuerTier":         { "type": "string", "enum": ["self-attested", "api-sourced", "co-signed", "enterprise"] },
+        "verificationMethod": { "type": "string" },
+        "proofValue":         { "type": "string" },
+        "cryptosuite":        { "type": "string", "enum": ["eddsa-jcs-2022", "ecdsa-jcs-2019", "mldsa-jcs-2025", "slhdsa-jcs-2025"] },
+        "created":            { "type": "string", "format": "date-time" }
+      }
+    },
+
+    "TrustDependency": {
+      "type": "object",
+      "description": "A dependency on another agent service's ATP certificate.",
+      "required": ["serviceId", "requiredTier", "certificateUrl"],
+      "properties": {
+        "serviceId":      { "type": "string", "pattern": "^did:" },
+        "requiredTier":   { "type": "string", "enum": ["Platinum", "Gold", "Silver", "Bronze", "Unrated"] },
+        "currentTier":    { "type": "string", "enum": ["Platinum", "Gold", "Silver", "Bronze", "Unrated"] },
+        "certificateUrl": { "type": "string", "format": "uri" },
+        "validUntil":     { "type": "string", "format": "date-time" }
+      }
+    },
+
+    "Proof": {
+      "type": "object",
+      "description": "Ed25519 (or other supported suite) cryptographic proof over the credential or profile.",
+      "required": ["type", "cryptosuite", "created", "verificationMethod", "proofPurpose", "proofValue"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "DataIntegrityProof"
+        },
+        "cryptosuite": {
+          "type": "string",
+          "description": "Cryptographic suite identifier. eddsa-jcs-2022 is the current standard.",
+          "enum": ["eddsa-jcs-2022", "ecdsa-jcs-2019", "mldsa-jcs-2025", "slhdsa-jcs-2025"]
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "verificationMethod": {
+          "type": "string",
+          "description": "DID URL identifying the verification key. Format: {issuer_did}#key-{n}",
+          "pattern": "^did:"
+        },
+        "proofPurpose": {
+          "type": "string",
+          "const": "assertionMethod"
+        },
+        "proofValue": {
+          "type": "string",
+          "description": "Base58btc-encoded Ed25519 signature (or equivalent for other suites)."
+        }
+      }
+    }
+
+  }
+}

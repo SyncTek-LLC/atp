@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATP Specification v0.2.1 — Agent Trust Protocol</title>
+  <meta name="description" content="Agent Trust Protocol specification v0.2.1. Full normative text including certificate structure, proof system, threat model, and verification flows.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --bg2:       #161b22;
+      --bg3:       #1c2128;
+      --bg-code:   #161b22;
+      --border:    #30363d;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --accent:    #58a6ff;
+      --accent2:   #3fb950;
+      --warn:      #d29922;
+      --toc-w:     260px;
+      --content-w: 780px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 15.5px;
+      line-height: 1.7;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Site header ── */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .logo { font-size: 0.9rem; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+    .logo-dot { color: var(--accent); }
+    .breadcrumb { font-size: 0.85rem; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+    .breadcrumb a { color: var(--muted); }
+    .breadcrumb a:hover { color: var(--text); text-decoration: none; }
+    .spec-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(210, 153, 34, 0.15);
+      color: var(--warn);
+      border: 1px solid rgba(210, 153, 34, 0.3);
+    }
+
+    /* ── Layout ── */
+    .layout {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: var(--toc-w) 1fr;
+      gap: 0;
+      padding: 0;
+      align-items: start;
+    }
+
+    /* ── TOC sidebar ── */
+    .toc-sidebar {
+      position: sticky;
+      top: 57px;
+      height: calc(100vh - 57px);
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+      padding: 24px 16px 40px;
+      font-size: 0.82rem;
+    }
+    .toc-sidebar::-webkit-scrollbar { width: 4px; }
+    .toc-sidebar::-webkit-scrollbar-track { background: transparent; }
+    .toc-sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .toc-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+      padding: 0 8px;
+    }
+    .toc-list { list-style: none; }
+    .toc-list li { margin: 1px 0; }
+    .toc-list a {
+      display: block;
+      padding: 4px 8px;
+      border-radius: 4px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.4;
+      transition: color 0.1s, background 0.1s;
+    }
+    .toc-list a:hover { color: var(--text); background: var(--bg2); text-decoration: none; }
+    .toc-list .toc-sub a { padding-left: 20px; font-size: 0.78rem; }
+
+    /* ── Content ── */
+    .spec-content {
+      max-width: var(--content-w);
+      padding: 40px 48px 80px;
+    }
+
+    /* ── Spec header ── */
+    .spec-header {
+      margin-bottom: 40px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+    }
+    .spec-header h1 {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+      font-size: 0.85rem;
+    }
+    .meta-item { display: flex; flex-direction: column; gap: 2px; }
+    .meta-item .meta-key { color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+    .meta-item .meta-val { color: var(--text); font-weight: 500; }
+    .meta-val.draft { color: var(--warn); }
+
+    /* ── Sections ── */
+    .spec-section { margin-bottom: 48px; }
+    .spec-section h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: 72px;
+    }
+    .spec-section h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 24px 0 10px;
+      scroll-margin-top: 72px;
+    }
+    .spec-section h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin: 20px 0 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .spec-section p {
+      color: #c9d1d9;
+      margin-bottom: 14px;
+    }
+    .spec-section ul, .spec-section ol {
+      margin: 10px 0 16px 20px;
+      color: #c9d1d9;
+    }
+    .spec-section li { margin-bottom: 6px; }
+    .spec-section strong { color: var(--text); }
+    .spec-section em { color: var(--muted); font-style: italic; }
+
+    /* Code blocks */
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px 20px;
+      overflow-x: auto;
+      margin: 14px 0 20px;
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+    pre code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; color: #e6edf3; }
+    code:not(pre code) {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 0.82em;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      color: #e6edf3;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 14px 0 20px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      vertical-align: top;
+      color: #c9d1d9;
+    }
+    tr:hover td { background: var(--bg3); }
+
+    /* Normative callouts */
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: rgba(88, 166, 255, 0.05);
+      border-radius: 0 6px 6px 0;
+      padding: 12px 16px;
+      margin: 16px 0;
+      font-size: 0.9rem;
+    }
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: rgba(210, 153, 34, 0.05);
+    }
+    .callout.info {
+      border-left-color: var(--accent2);
+      background: rgba(63, 185, 80, 0.05);
+    }
+    .callout p { margin-bottom: 0; color: #c9d1d9; }
+    .callout strong { color: var(--text); }
+
+    /* Tier badges (inline) */
+    .tier { display: inline-flex; align-items: center; font-weight: 700; font-size: 0.78rem; padding: 1px 7px; border-radius: 4px; }
+    .t-platinum { background: rgba(227,200,123,0.12); color: #e3c87b; }
+    .t-gold     { background: rgba(212,160,23,0.12);  color: #d4a017; }
+    .t-silver   { background: rgba(141,157,182,0.12); color: #8d9db6; }
+    .t-bronze   { background: rgba(201,122,59,0.12);  color: #c97a3b; }
+    .t-unrated  { background: rgba(139,148,158,0.12); color: #8b949e; }
+
+    /* Divider */
+    hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+    /* Section number prefix */
+    .sec-num { color: var(--muted); font-weight: 400; margin-right: 6px; font-size: 0.9em; }
+
+    /* Must/should/may keywords */
+    .kw-must   { color: #ff7b72; font-weight: 700; }
+    .kw-should { color: #d4a017; font-weight: 700; }
+    .kw-may    { color: #8b949e; font-weight: 700; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .toc-sidebar { display: none; }
+      .spec-content { padding: 24px 20px 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div style="display:flex;align-items:center;gap:16px;">
+      <a class="logo" href="/"><span>ATP</span><span class="logo-dot">//</span></a>
+      <div class="breadcrumb">
+        <a href="/">Home</a> <span>/</span> <span>Specification</span> <span>/</span> <span>v0.2</span>
+      </div>
+    </div>
+    <span class="spec-badge">Draft</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- TOC sidebar -->
+  <aside class="toc-sidebar">
+    <div class="toc-label">Contents</div>
+    <ul class="toc-list">
+      <li><a href="#abstract">1. Abstract</a></li>
+      <li><a href="#principles">2. Design Principles</a></li>
+      <li><a href="#terminology">3. Terminology</a></li>
+      <li>
+        <a href="#structure">4. Certificate Structure</a>
+        <ul class="toc-list toc-sub">
+          <li><a href="#envelope">4.1 Envelope</a></li>
+          <li><a href="#credential-subject">4.2 Credential Subject</a></li>
+          <li><a href="#quality-profile">4.3 Quality Profile</a></li>
+          <li><a href="#security-profile">4.4 Security Profile</a></li>
+          <li><a href="#operational-profile">4.5 Operational Profile</a></li>
+          <li><a href="#governance-profile">4.6 Governance Profile</a></li>
+          <li><a href="#attestations">4.7 Attestation Array</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#metrics">5. Quality Metrics</a>
+        <ul class="toc-list toc-sub">
+          <li><a href="#required-metrics">5.1 Required</a></li>
+          <li><a href="#recommended-metrics">5.2 Recommended</a></li>
+          <li><a href="#optional-metrics">5.3 Optional</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#tiers">6. Trust Tiers</a>
+        <ul class="toc-list toc-sub">
+          <li><a href="#tier-defs">6.1 Tier Definitions</a></li>
+          <li><a href="#score-computation">6.2 Score Computation</a></li>
+          <li><a href="#anti-gaming">6.3 Anti-Gaming</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#proofs">7. Proof System</a>
+        <ul class="toc-list toc-sub">
+          <li><a href="#proof-types">7.1 Proof Types</a></li>
+          <li><a href="#hash-commitment">7.2 Hash Commitment</a></li>
+          <li><a href="#selective-disclosure">7.3 Selective Disclosure</a></li>
+          <li><a href="#signing">7.4 Certificate Signing</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#keys">8. Key Management</a>
+      </li>
+      <li>
+        <a href="#integration">9. Integration Points</a>
+        <ul class="toc-list toc-sub">
+          <li><a href="#a2a">9.1 A2A Agent Card</a></li>
+          <li><a href="#mcp">9.2 MCP Server</a></li>
+          <li><a href="#wellknown">9.3 Discovery</a></li>
+          <li><a href="#chain">9.4 Certificate Chain</a></li>
+          <li><a href="#composite-score">9.5 Composite Score</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#verification">10. Verification Flow</a>
+        <ul class="toc-list toc-sub">
+          <li><a href="#standard-verify">10.1 Standard</a></li>
+          <li><a href="#quick-check">10.2 Quick Check</a></li>
+          <li><a href="#deep-verify">10.3 Deep Verification</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#threats">11. Threat Model</a>
+        <ul class="toc-list toc-sub">
+          <li><a href="#fail-closed">11.1 Fail-Closed</a></li>
+          <li><a href="#cert-lifetime">11.2 Lifetime Caps</a></li>
+          <li><a href="#crypto-agility">11.3 Crypto Agility</a></li>
+          <li><a href="#anti-downgrade">11.4 Anti-Downgrade</a></li>
+          <li><a href="#sybil">11.5 Sybil Resistance</a></li>
+          <li><a href="#collusion">11.6 Collusion Detection</a></li>
+          <li><a href="#score-guards">11.7 Score Guards</a></li>
+          <li><a href="#ai-verifiers">11.7a AI Verifiers</a></li>
+          <li><a href="#limitations">11.8 Limitations</a></li>
+        </ul>
+      </li>
+      <li>
+        <a href="#multi-issuer">12. Multi-Issuer Trust</a>
+      </li>
+      <li>
+        <a href="#lifecycle">13. Certificate Lifecycle</a>
+      </li>
+      <li>
+        <a href="#privacy">14. Privacy</a>
+      </li>
+      <li>
+        <a href="#security">16. Security Considerations</a>
+      </li>
+      <li>
+        <a href="#standards">17. Related Standards</a>
+      </li>
+      <li>
+        <a href="#scope">18. Scope of Attestation</a>
+      </li>
+      <li>
+        <a href="#changelog">Changelog</a>
+      </li>
+    </ul>
+  </aside>
+
+  <!-- Spec content -->
+  <article class="spec-content">
+
+    <div class="spec-header">
+      <h1>Agent Trust Protocol (ATP)<br>Specification</h1>
+      <div class="meta-grid">
+        <div class="meta-item"><span class="meta-key">Version</span><span class="meta-val">0.2.1</span></div>
+        <div class="meta-item"><span class="meta-key">Status</span><span class="meta-val draft">Draft</span></div>
+        <div class="meta-item"><span class="meta-key">Date</span><span class="meta-val">2026-02-25</span></div>
+        <div class="meta-item"><span class="meta-key">Authors</span><span class="meta-val">SyncTek ATP Working Group</span></div>
+        <div class="meta-item"><span class="meta-key">License</span><span class="meta-val">Apache 2.0 / CC BY 4.0</span></div>
+        <div class="meta-item"><span class="meta-key">Schema</span><span class="meta-val"><a href="/v0.2/schema/agent-trust-certificate.json">v0.2/schema</a></span></div>
+      </div>
+    </div>
+
+    <!-- §1 -->
+    <section class="spec-section" id="abstract">
+      <h2><span class="sec-num">1.</span>Abstract</h2>
+      <p>The Agent Trust Protocol (ATP) defines a machine-readable, cryptographically signed certificate format that enables autonomous agents to prove quality, security, and operational fitness to other agents and platforms without exposing sensitive internal data. ATP certificates are designed to integrate with the A2A Agent Card ecosystem, W3C Verifiable Credentials 2.0, and MCP server metadata.</p>
+      <p>An ATP certificate is to agent services what an SSL certificate is to web endpoints: a verifiable, time-bounded assertion of trustworthiness issued by an authority that can be validated by any consumer.</p>
+    </section>
+
+    <!-- §2 -->
+    <section class="spec-section" id="principles">
+      <h2><span class="sec-num">2.</span>Design Principles</h2>
+      <ol>
+        <li><strong>Verifiable over claimed.</strong> Every metric in a certificate must be backed by a cryptographic proof or attestation chain. Self-reported claims without evidence are explicitly marked as such.</li>
+        <li><strong>Selective disclosure.</strong> Agents can prove facts about their quality (e.g., &ldquo;test coverage exceeds 80%&rdquo;) without revealing the actual test suite, source code, or internal architecture.</li>
+        <li><strong>Composable.</strong> Certificates are modular &mdash; an agent can have a quality certificate, a security certificate, and a compliance certificate from different issuers, all independently verifiable.</li>
+        <li><strong>Time-bounded.</strong> Every certificate has an explicit validity period. Stale certificates are invalid. No perpetual trust.</li>
+        <li><strong>Anti-gaming.</strong> Certificate issuance requires third-party attestation. Self-certification is explicitly flagged and carries lower trust weight.</li>
+        <li><strong>Interoperable.</strong> Built on JSON-LD, compatible with W3C VC 2.0, extensible via A2A Agent Card, discoverable via <code>.well-known/</code>.</li>
+      </ol>
+    </section>
+
+    <!-- §3 -->
+    <section class="spec-section" id="terminology">
+      <h2><span class="sec-num">3.</span>Terminology</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Term</th><th>Definition</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Subject</strong></td><td>The agent service being certified.</td></tr>
+            <tr><td><strong>Issuer</strong></td><td>The authority issuing the certificate (e.g., quality assurance authority, independent security reviewer, third-party auditor).</td></tr>
+            <tr><td><strong>Verifier</strong></td><td>Any agent or platform consuming and validating the certificate.</td></tr>
+            <tr><td><strong>Claim</strong></td><td>A single assertion about the subject (e.g., &ldquo;test pass rate: 98.5%&rdquo;).</td></tr>
+            <tr><td><strong>Attestation</strong></td><td>A claim backed by cryptographic evidence (hash commitment, ZK proof, or signed ledger reference).</td></tr>
+            <tr><td><strong>Trust Tier</strong></td><td>A categorical summary of overall quality (see §6).</td></tr>
+            <tr><td><strong>Certificate</strong></td><td>The complete signed document containing claims, attestations, and metadata.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- §4 -->
+    <section class="spec-section" id="structure">
+      <h2><span class="sec-num">4.</span>Certificate Structure</h2>
+
+      <h3 id="envelope">4.1 Envelope (JSON-LD + W3C VC 2.0 Profile)</h3>
+      <pre><code>{
+  "@context": [
+    "https://www.w3.org/ns/credentials/v2",
+    "https://atp.synctek.io/v0.2/context"
+  ],
+  "type": ["VerifiableCredential", "AgentTrustCertificate"],
+  "id": "urn:atp:cert:2026:ba:specterqa:20260224T120000Z",
+  "issuer": {
+    "id": "did:web:atp.synctek.io:issuers:quality-assurance",
+    "name": "Quality Assurance Authority",
+    "type": "AgentTrustIssuer"
+  },
+  "validFrom": "2026-02-24T12:00:00Z",
+  "validUntil": "2026-03-24T12:00:00Z",
+  "credentialSubject": { "..." : "..." },
+  "credentialSchema": {
+    "id": "https://atp.synctek.io/v0.2/schema/agent-trust-certificate.json",
+    "type": "JsonSchema"
+  },
+  "proof": { "..." : "..." }
+}</code></pre>
+
+      <h3 id="credential-subject">4.2 Credential Subject</h3>
+      <p>The <code>version</code> field <span class="kw-must">MUST</span> be a valid semantic version (semver 2.0.0). Pre-release versions (e.g., <code>1.2.0-beta.1</code>) are permitted but <span class="kw-must">MUST NOT</span> receive Gold or Platinum tier certificates. Agents on pre-release versions are capped at Silver tier regardless of computed score.</p>
+      <pre><code>"credentialSubject": {
+  "id": "did:web:specterqa.dev",
+  "type": "AgentService",
+  "name": "SpecterQA",
+  "version": "1.2.0",
+  "trustTier": "gold",
+  "trustScore": 87,
+  "evaluationTimestamp": "2026-02-24T12:00:00Z",
+  "qualityProfile": { "..." },
+  "securityProfile": { "..." },
+  "operationalProfile": { "..." },
+  "governanceProfile": { "..." },
+  "attestations": [ "..." ]
+}</code></pre>
+
+      <h3 id="quality-profile">4.3 Quality Profile</h3>
+      <pre><code>"qualityProfile": {
+  "testPassRate": {
+    "value": 0.985,
+    "method": "automated_test_suite",
+    "sampleSize": 412,
+    "commitment": "sha256:a1b2c3d4...",
+    "attestedBy": "did:web:atp.synctek.io:issuers:quality-assurance"
+  },
+  "codeCoverage": {
+    "value": 0.82,
+    "method": "line_coverage_lcov",
+    "commitment": "sha256:e5f6g7h8...",
+    "attestedBy": "did:web:atp.synctek.io:issuers:quality-assurance"
+  },
+  "vtePassRate": {
+    "value": 0.75,
+    "method": "virtual_test_environment",
+    "scenarioCount": 4,
+    "commitment": "sha256:i9j0k1l2...",
+    "attestedBy": "did:web:atp.synctek.io:issuers:quality-assurance"
+  },
+  "documentationCompleteness": {
+    "value": 0.90,
+    "method": "artifact_coverage_ratio",
+    "commitment": "sha256:m3n4o5p6...",
+    "attestedBy": "did:web:atp.synctek.io:issuers:quality-assurance"
+  }
+}</code></pre>
+
+      <h3 id="security-profile">4.4 Security Profile</h3>
+      <div class="callout warn">
+        <p><strong>MTTR scope note:</strong> <code>securityProfile.mttr</code> covers mean time to recover from <em>security incidents</em> in the trailing <strong>90-day</strong> window. This is distinct from <code>operationalProfile.mttrHours</code> (all operational incidents, 30-day window). When no incidents occurred in the relevant window, the <code>value</code> <span class="kw-must">MUST</span> be <code>null</code> with an explanatory <code>note</code>.</p>
+      </div>
+      <pre><code>"securityProfile": {
+  "lastSecurityReview": {
+    "timestamp": "2026-02-20T00:00:00Z",
+    "reviewer": "did:web:atp.synctek.io:issuers:security-review",
+    "findingsSeverity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 1,
+      "low": 3
+    },
+    "commitment": "sha256:u1v2w3x4..."
+  },
+  "authenticationRequired": true,
+  "authMethods": ["oauth2", "apiKey"],
+  "encryptionInTransit": true,
+  "encryptionAtRest": true,
+  "secretsExposureRisk": "none",
+  "incidentCount90d": 0,
+  "mttr": {
+    "value": null,
+    "unit": "hours",
+    "note": "No incidents in evaluation period"
+  },
+  "attestedBy": "did:web:atp.synctek.io:issuers:security-review"
+}</code></pre>
+
+      <h3 id="operational-profile">4.5 Operational Profile</h3>
+      <pre><code>"operationalProfile": {
+  "uptimeSLA": {
+    "target": 0.999,
+    "measured": 0.9995,
+    "period": "30d",
+    "commitment": "sha256:c9d0e1f2..."
+  },
+  "meanResponseTime": {
+    "value": 240,
+    "unit": "ms",
+    "percentile": "p95",
+    "commitment": "sha256:g3h4i5j6..."
+  },
+  "incidentCount30d": 0,
+  "mttrHours": null,
+  "rollbackCapable": true,
+  "monitoringEnabled": true,
+  "alertingConfigured": true,
+  "attestedBy": "did:web:atp.synctek.io:issuers:operations-monitoring"
+}</code></pre>
+
+      <h3 id="governance-profile">4.6 Governance Profile</h3>
+      <pre><code>"governanceProfile": {
+  "selfAuditGrade": "A",
+  "selfAuditChecks": {
+    "total": 19,
+    "pass": 19,
+    "warn": 0,
+    "fail": 0
+  },
+  "gateCompletionRate": 1.0,
+  "separationOfDutyEnforced": true,
+  "ledgerIntegrity": "verified",
+  "signedLedger": true,
+  "policySnapshotsAvailable": true,
+  "lastGovernanceAudit": "2026-02-24T06:00:00Z",
+  "violationCount24h": 0,
+  "commitment": "sha256:k7l8m9n0...",
+  "attestedBy": "did:web:atp.synctek.io:issuers:quality-assurance"
+}</code></pre>
+
+      <h3 id="attestations">4.7 Attestation Array</h3>
+      <p>An empty attestations array is invalid. Every certificate <span class="kw-must">MUST</span> include at least one attestation. For Gold and Platinum tier certificates, the minimum is 3 attestations covering distinct claim categories (quality, security, and operational).</p>
+      <pre><code>"attestations": [
+  {
+    "id": "urn:atp:att:a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "claim": "test_pass_rate >= 0.95",
+    "result": true,
+    "method": "threshold_proof",
+    "proofType": "hash_commitment",
+    "proof": {
+      "type": "Sha256HashCommitment",
+      "commitment": "sha256:a1b2c3d4e5f6...",
+      "nonce": "randomNonce123",
+      "note": "SHA-256 commitment over metric data and nonce."
+    },
+    "attestedBy": "did:web:atp.synctek.io:issuers:quality-assurance",
+    "attestedAt": "2026-02-24T12:00:00Z"
+  },
+  {
+    "id": "urn:atp:att:b2c3d4e5-f6a7-8901-bcde-f12345678901",
+    "claim": "critical_vulnerabilities == 0",
+    "result": true,
+    "method": "dependency_scan",
+    "proofType": "signed_report_reference",
+    "proof": {
+      "type": "SignedReportReference",
+      "reportHash": "sha256:e5f6g7h8i9j0...",
+      "ledgerEntry": "sha256:9c3f2b7e4a1d..."
+    },
+    "attestedBy": "did:web:atp.synctek.io:issuers:security-review",
+    "attestedAt": "2026-02-24T08:30:00Z"
+  }
+]</code></pre>
+    </section>
+
+    <!-- §5 -->
+    <section class="spec-section" id="metrics">
+      <h2><span class="sec-num">5.</span>Quality Metrics Taxonomy</h2>
+
+      <h3 id="required-metrics">5.1 Required Metrics</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metric</th><th>Type</th><th>Range</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>testPassRate</code></td><td>ratio</td><td>0.0–1.0</td><td>Automated test suite pass rate.</td></tr>
+            <tr><td><code>codeCoverage</code></td><td>ratio</td><td>0.0–1.0</td><td>Line or branch coverage.</td></tr>
+            <tr><td><code>incidentCount30d</code></td><td>integer</td><td>0+</td><td>Security/operational incidents in trailing 30 days.</td></tr>
+            <tr><td><code>selfAuditGrade</code></td><td>enum</td><td>A/B+/B-/C/D/F</td><td>System health self-audit grade.</td></tr>
+            <tr><td><code>lastSecurityReview</code></td><td>timestamp</td><td>ISO 8601</td><td>Date of most recent qualifying security assessment. Must include automated vuln scanning, static analysis of exposed APIs, and auth controls review.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="recommended-metrics">5.2 Recommended Metrics</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metric</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>vtePassRate</code></td><td>ratio</td><td>Virtual Test Environment scenario pass rate.</td></tr>
+            <tr><td><code>documentationCompleteness</code></td><td>ratio</td><td>Required artifacts present / total required.</td></tr>
+            <tr><td><code>dependencyHealth.critical</code></td><td>integer</td><td>Critical vulnerability count.</td></tr>
+            <tr><td><code>uptimeSLA.measured</code></td><td>ratio</td><td>Measured uptime over evaluation period.</td></tr>
+            <tr><td><code>mttrHours</code></td><td>number</td><td>Mean time to recover (hours), null if no incidents.</td></tr>
+            <tr><td><code>gateCompletionRate</code></td><td>ratio</td><td>Gates passed / gates attempted.</td></tr>
+            <tr><td><code>separationOfDutyEnforced</code></td><td>boolean</td><td>Whether SoD governance is active.</td></tr>
+            <tr><td><code>violationCount24h</code></td><td>integer</td><td>Governance violations in trailing 24 hours.</td></tr>
+            <tr><td><code>meanResponseTime</code></td><td>object</td><td>P95 response latency with unit.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="optional-metrics">5.3 Optional Metrics</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metric</th><th>Type</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>ledgerIntegrity</code></td><td>enum</td><td>Hash-chain verification status.</td></tr>
+            <tr><td><code>threatModelCurrent</code></td><td>boolean</td><td>Whether threat model updated within validity period.</td></tr>
+            <tr><td><code>rollbackCapable</code></td><td>boolean</td><td>Whether the service supports automated rollback.</td></tr>
+            <tr><td><code>complianceFrameworks</code></td><td>array</td><td>Compliance certifications held or in-progress.</td></tr>
+            <tr><td><code>dependencyHealth.outdatedDependencies</code></td><td>integer</td><td>Count of outdated (not vulnerable) dependencies.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- §6 -->
+    <section class="spec-section" id="tiers">
+      <h2><span class="sec-num">6.</span>Trust Tiers</h2>
+
+      <h3 id="tier-defs">6.1 Tier Definitions</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tier</th><th>Score Range</th><th>Max Validity</th><th>Required Conditions</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="tier t-platinum">Platinum</span></td>
+              <td>95–100</td>
+              <td>30 days</td>
+              <td>All required + recommended metrics present. Zero critical/high vulns. Zero incidents 30d. Audit grade A. VTE pass rate &ge; 90%. Third-party attestation on security profile.</td>
+            </tr>
+            <tr>
+              <td><span class="tier t-gold">Gold</span></td>
+              <td>80–94</td>
+              <td>30 days</td>
+              <td>All required metrics present. Zero critical vulnerabilities. Audit grade A or B+. Test pass rate &ge; 95%. Code coverage &ge; 70%.</td>
+            </tr>
+            <tr>
+              <td><span class="tier t-silver">Silver</span></td>
+              <td>60–79</td>
+              <td>60 days</td>
+              <td>All required metrics present. Zero critical vulnerabilities. Audit grade B&minus; or above. Test pass rate &ge; 85%.</td>
+            </tr>
+            <tr>
+              <td><span class="tier t-bronze">Bronze</span></td>
+              <td>40–59</td>
+              <td>90 days</td>
+              <td>All required metrics present. Test pass rate &ge; 70%. Security review within 90 days.</td>
+            </tr>
+            <tr>
+              <td><span class="tier t-unrated">Unrated</span></td>
+              <td>0–39</td>
+              <td>30 days</td>
+              <td>Missing required metrics or fails Bronze threshold. Certificate is valid but explicitly marks low confidence.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout info">
+        <p><strong>Grade ordering (normative):</strong> A &gt; B+ &gt; B- &gt; C &gt; D &gt; F. &ldquo;B- or above&rdquo; means any of: A, B+, or B-. &ldquo;A or B+&rdquo; means exactly A or B+.</p>
+      </div>
+
+      <h3 id="score-computation">6.2 Trust Score Computation</h3>
+      <pre><code>trustScore = (
+  quality_weight     * quality_score     +   // 35%
+  security_weight    * security_score    +   // 30%
+  operational_weight * operational_score +   // 20%
+  governance_weight  * governance_score      // 15%
+)
+
+// Quality score (0-100):
+// - testPassRate:              40% weight → min(100, testPassRate * 100)
+// - codeCoverage:              25% weight → min(100, codeCoverage * 125)
+// - vtePassRate (if present):  20% weight, else redistributed
+// - documentationCompleteness: 15% weight, else redistributed
+
+// Security score (0-100), starts at 100, deductions:
+// - Critical vulnerability:     -40 each
+// - High vulnerability:         -15 each
+// - Medium vulnerability:        -5 each
+// - Incident in 30d:            -20 each
+// - Security review older 30d:  -10
+// - Security review older 90d:  -30
+// - No authentication:          -25
+// - No encryption in transit:   -25
+
+// Operational score (0-100):
+// - Uptime measured vs target:     0-40 points
+// - Response time meets SLA:       0-20 points
+// - Zero incidents 30d:           20 points
+// - Monitoring + alerting enabled: 10 points each
+
+// Governance score (0-100):
+// - selfAuditGrade: A=100, B+=85, B-=70, C=50, D=25, F=0
+// - gateCompletionRate: 0-100 scaled
+// - SoD enforced: +10 bonus
+// - Violations in 24h: -10 per violation</code></pre>
+
+      <h3 id="anti-gaming">6.3 Anti-Gaming Measures</h3>
+      <ol>
+        <li><strong>Self-attestation penalty.</strong> Claims attested by the subject itself receive a 0.7x weight multiplier.</li>
+        <li><strong>Third-party bonus.</strong> Claims attested by a recognized external auditor receive a 1.2x weight multiplier (capped at 1.0 final score).</li>
+        <li><strong>Freshness decay.</strong> Metrics older than half the certificate validity period receive a 0.9x multiplier. Carried-forward metrics receive 0.7x.</li>
+        <li><strong>Consistency check.</strong> If <code>testPassRate</code> is 1.0 but <code>vtePassRate</code> is below 0.5, the quality score is capped at 70 (test theater detection).</li>
+        <li><strong>Historical trend requirement.</strong> For Gold and Platinum tiers, the current score must be within 15 points of the trailing 3-certificate average. A sudden jump requires manual review.</li>
+        <li><strong>Commitment verification.</strong> Hash commitments allow post-hoc verification. A mismatch invalidates the entire certificate.</li>
+      </ol>
+    </section>
+
+    <!-- §7 -->
+    <section class="spec-section" id="proofs">
+      <h2><span class="sec-num">7.</span>Proof System</h2>
+
+      <h3 id="proof-types">7.1 Supported Proof Types</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Proof Type</th><th>Use Case</th><th>Privacy Level</th></tr></thead>
+          <tbody>
+            <tr><td><code>Sha256HashCommitment</code></td><td>Commit to a value without revealing it. Verifier can later request raw data.</td><td>Medium</td></tr>
+            <tr><td><code>SelectiveDisclosure</code></td><td>Prove a value is above/below a threshold without revealing the exact value.</td><td>High</td></tr>
+            <tr><td><code>SignedReportReference</code></td><td>Reference a signed, hash-chained ledger entry as evidence.</td><td>Low</td></tr>
+            <tr><td><code>Ed25519Signature2020</code></td><td>Standard digital signature over the credential.</td><td>N/A</td></tr>
+            <tr><td><code>RangeProof</code></td><td>(Future) ZK range proof that a value falls within a range.</td><td>Very High</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 id="hash-commitment">7.2 Hash Commitment Protocol</h3>
+      <p>For any metric M with value V:</p>
+      <ol>
+        <li>Issuer generates random nonce N (32 bytes from a CSPRNG), encoded as lowercase hexadecimal (64-character string).</li>
+        <li>Issuer computes commitment C = <code>SHA-256(canonical_json({"metric": M, "value": V, "nonce": N}))</code>.</li>
+        <li>Certificate contains <code>{"commitment": "sha256:C", "nonce_hint": first_4_chars(N)}</code>.</li>
+        <li>On challenge, issuer provides V and full N. Verifier recomputes C and checks match.</li>
+      </ol>
+
+      <h3 id="selective-disclosure">7.3 Selective Disclosure Protocol</h3>
+      <p>For proving <code>metric &ge; threshold</code> without revealing the exact metric value:</p>
+      <ol>
+        <li>Issuer computes <code>above = (value &ge; threshold)</code>.</li>
+        <li>Issuer includes <code>{"disclosedValue": "above_threshold", "threshold": T, "exactValueDisclosed": false}</code>.</li>
+        <li>Challenge-response endpoint at <code>/.well-known/atp/challenge/{attestation_id}</code>. Issuer <span class="kw-must">MUST</span> respond within 48 hours or the attestation is considered invalid.</li>
+      </ol>
+
+      <h3 id="signing">7.4 Certificate Signing</h3>
+      <pre><code>"proof": {
+  "type": "DataIntegrityProof",
+  "cryptosuite": "eddsa-jcs-2022",
+  "created": "2026-02-24T12:00:00Z",
+  "verificationMethod": "did:web:atp.synctek.io:issuers:quality-assurance#key-1",
+  "proofPurpose": "assertionMethod",
+  "proofValue": "z3MvGcVxzRMFJxFE..."
+}</code></pre>
+    </section>
+
+    <!-- §8 -->
+    <section class="spec-section" id="keys">
+      <h2><span class="sec-num">8.</span>Key Management and Distribution</h2>
+      <p>ATP uses standard Ed25519 key infrastructure. Issuers publish public keys at:</p>
+      <pre><code>https://{issuer_domain}/.well-known/atp/keys/{key_id}.pem</code></pre>
+      <p>Issuers are identified via <code>did:web</code>. The DID path <code>did:web:atp.synctek.io:issuers:quality-assurance</code> resolves to:</p>
+      <pre><code>https://atp.synctek.io/issuers/quality-assurance/did.json</code></pre>
+      <p>Keys have a maximum lifetime of 365 days. Rotation publishes a new key and signs a key-rotation event in the issuer&rsquo;s ledger. Key history is maintained at <code>/.well-known/atp/keys/history.json</code>.</p>
+    </section>
+
+    <!-- §9 -->
+    <section class="spec-section" id="integration">
+      <h2><span class="sec-num">9.</span>Integration Points</h2>
+
+      <h3 id="a2a">9.1 A2A Agent Card Extension</h3>
+      <pre><code>"capabilities": {
+  "a2aVersion": "1.0",
+  "trustCertificates": {
+    "current": "https://specterqa.dev/.well-known/atp/certificate.json",
+    "trustTier": "gold",
+    "trustScore": 87,
+    "validUntil": "2026-03-24T12:00:00Z",
+    "issuer": "did:web:atp.synctek.io:issuers:quality-assurance"
+  }
+}</code></pre>
+
+      <h3 id="mcp">9.2 MCP Server Metadata Extension</h3>
+      <pre><code>{
+  "name": "specterqa-mcp",
+  "version": "1.2.0",
+  "tools": ["..."],
+  "trustCertificate": {
+    "url": "https://specterqa.dev/.well-known/atp/certificate.json",
+    "trustTier": "gold",
+    "trustScore": 87
+  }
+}</code></pre>
+
+      <h3 id="wellknown">9.3 Standalone Discovery</h3>
+      <p>Any agent service can publish its certificate at:</p>
+      <pre><code>https://{service_domain}/.well-known/atp/certificate.json</code></pre>
+      <p>This follows the RFC 8615 <code>.well-known</code> convention and requires no protocol-specific integration.</p>
+
+      <h3 id="chain">9.4 Certificate Chain (Multi-Issuer)</h3>
+      <p>A service may hold multiple certificates from different issuers:</p>
+      <pre><code>/.well-known/atp/certificate.json         # Primary (highest-tier) certificate
+/.well-known/atp/certificates/quality.json  # quality-profile issuer
+/.well-known/atp/certificates/security.json # security-profile issuer
+/.well-known/atp/certificates/ops.json      # operational-profile issuer
+/.well-known/atp/certificates/index.json    # Index of all certificates</code></pre>
+
+      <h3 id="composite-score">9.5 Composite Trust Score Computation</h3>
+      <p><strong>compositeTrustTier:</strong> The MINIMUM tier across all valid (non-expired, non-revoked) certificates in the index.</p>
+      <p><strong>compositeTrustScore:</strong> The weighted average of individual certificate trust scores using domain weights from §6.2 (quality 35%, security 30%, operational 20%, governance 15%).</p>
+    </section>
+
+    <!-- §10 -->
+    <section class="spec-section" id="verification">
+      <h2><span class="sec-num">10.</span>Verification Flow</h2>
+
+      <h3 id="standard-verify">10.1 Standard Verification</h3>
+      <pre><code>1. FETCH  /.well-known/atp/certificate.json from subject
+2. PARSE  JSON-LD envelope, extract issuer DID
+3. RESOLVE issuer DID → DID document → public key
+4. VERIFY  Ed25519 signature over canonical JSON of credential
+5. CHECK   validFrom &lt;= now &lt;= validUntil
+6. CHECK   credentialSubject.id matches expected subject
+7. EXTRACT trustTier and trustScore
+8. (Optional) CHALLENGE one or more attestations
+9. CACHE   result with TTL = min(24h, time_to_validUntil)</code></pre>
+
+      <h3 id="quick-check">10.2 Quick Trust Check (Lightweight)</h3>
+      <pre><code>1. FETCH  /.well-known/atp/certificate.json
+2. CHECK  validUntil > now
+3. READ   trustTier and trustScore
+4. APPLY  policy: require >= silver</code></pre>
+      <div class="callout warn">
+        <p>The Quick Trust Check skips cryptographic verification. It <span class="kw-must">MUST NOT</span> be used for trust-gated operations. Suitable only for informational display.</p>
+      </div>
+
+      <h3 id="deep-verify">10.3 Deep Verification (High-Stakes)</h3>
+      <pre><code>1. Standard Verification (§10.1)
+2. CHALLENGE all attestations in the "required" category
+3. VERIFY  at least 2 independent issuers attest to the security profile
+4. CHECK   historical trend: no anomalous score jumps
+5. VERIFY  issuer's own certificate (recursive, bounded to 3 levels)</code></pre>
+    </section>
+
+    <!-- §11 -->
+    <section class="spec-section" id="threats">
+      <h2><span class="sec-num">11.</span>Threat Model &amp; Mitigations</h2>
+      <div class="callout">
+        <p><strong>Normative section.</strong> Verifiers and issuers <span class="kw-must">MUST</span> implement the requirements listed below unless explicitly marked <span class="kw-should">SHOULD</span> or <span class="kw-may">MAY</span>.</p>
+      </div>
+
+      <h3 id="fail-closed">11.1 Fail-Closed Mandate</h3>
+      <p>Verifiers <span class="kw-must">MUST</span> implement fail-closed behavior for all trust decisions:</p>
+      <ol>
+        <li>A missing certificate (no <code>.well-known/atp/certificate.json</code>) <span class="kw-must">MUST</span> be treated as trust tier <code>unrated</code>.</li>
+        <li>A certificate that fails signature verification <span class="kw-must">MUST</span> be treated as <code>unrated</code>.</li>
+        <li>A certificate where <code>validUntil</code> has passed <span class="kw-must">MUST</span> be treated as <code>unrated</code>.</li>
+        <li>A certificate where <code>credentialSubject.id</code> does not match the expected service identity <span class="kw-must">MUST</span> be treated as <code>unrated</code>.</li>
+        <li>Any trust-gated operation <span class="kw-must">MUST</span> evaluate the above checks before granting access.</li>
+        <li>The Quick Trust Check (§10.2) <span class="kw-must">MUST NOT</span> be used for any trust-gated operation.</li>
+      </ol>
+
+      <h3 id="cert-lifetime">11.2 Certificate Lifetime Caps</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tier</th><th>Maximum Validity</th></tr></thead>
+          <tbody>
+            <tr><td><span class="tier t-platinum">Platinum</span></td><td>30 days</td></tr>
+            <tr><td><span class="tier t-gold">Gold</span></td><td>30 days</td></tr>
+            <tr><td><span class="tier t-silver">Silver</span></td><td>60 days</td></tr>
+            <tr><td><span class="tier t-bronze">Bronze</span></td><td>90 days</td></tr>
+            <tr><td><span class="tier t-unrated">Unrated</span></td><td>30 days</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>For high-frequency pipelines, verifiers <span class="kw-must">MUST</span> require certificates no older than 72 hours. Issuers <span class="kw-must">MUST</span> enforce a minimum interval of 7 days between certificates for the same subject.</p>
+
+      <h3 id="crypto-agility">11.3 Cryptographic Agility</h3>
+      <p>The <code>cryptosuite</code> field <span class="kw-must">MUST</span> be an enum. ATP v0.2.0 valid values:</p>
+      <ul>
+        <li><code>eddsa-jcs-2022</code> — Current default. Ed25519 with JCS canonicalization.</li>
+        <li><code>ecdsa-jcs-2019</code> — Alternative EC suite.</li>
+        <li><code>mldsa-jcs-2025</code> — Reserved for post-quantum ML-DSA (NIST FIPS 204). Not yet active.</li>
+        <li><code>slhdsa-jcs-2025</code> — Reserved for post-quantum SLH-DSA (NIST FIPS 205). Not yet active.</li>
+      </ul>
+      <p>When post-quantum suites are activated (expected ATP v1.0.0), issuers <span class="kw-must">MUST</span> offer dual-signed certificates during a transition period of no less than 180 days.</p>
+
+      <h3 id="anti-downgrade">11.4 Anti-Downgrade Enforcement</h3>
+      <ol>
+        <li>Verifiers <span class="kw-must">MUST</span> configure a minimum acceptable trust tier. Default minimum: <code>bronze</code>.</li>
+        <li>Verifiers <span class="kw-must">MUST</span> reject certificates where <code>trustTier</code> is below the configured minimum.</li>
+        <li>Verifiers <span class="kw-must">MUST NOT</span> accept <code>unrated</code> certificates for trust-gated operations unless explicitly permitted.</li>
+        <li>Clock skew <span class="kw-must">MUST NOT</span> exceed 5 minutes. Verifiers <span class="kw-must">MUST</span> reject certificates where <code>validFrom</code> is more than 5 minutes in the future.</li>
+      </ol>
+
+      <h3 id="sybil">11.5 Sybil Resistance</h3>
+      <ol>
+        <li>Issuers <span class="kw-must">MUST</span> be registered in the trusted issuer registry before their certificates are accepted for Gold or Platinum tier claims.</li>
+        <li>Issuers <span class="kw-must">MUST</span> implement rate limits: no more than 100 certificates per rolling 24-hour UTC window across all subjects.</li>
+        <li>For Gold and Platinum certificates, the issuer <span class="kw-must">MUST</span> verify the subject&rsquo;s DID document resolves to a live, reachable service before issuing.</li>
+        <li>Verifiers <span class="kw-must">MUST</span> maintain issuer reputation scores. An issuer with &gt;10% revocation rate in a 90-day window <span class="kw-must">MUST</span> be treated as untrusted.</li>
+      </ol>
+
+      <h3 id="collusion">11.6 Collusion Detection and Attestor Rotation</h3>
+      <ol>
+        <li>For Gold and Platinum tier, at least 2 independent attestors <span class="kw-must">MUST</span> have attested to distinct claim categories within the trailing 3 certificates.</li>
+        <li>&ldquo;Independent&rdquo; means: no common ownership, no shared signing keys, and no prior cross-certification within 90 days.</li>
+        <li>If issuer A certified B and B certified A within 90 days, this constitutes a certification ring. Gold and Platinum ring-tainted certificates <span class="kw-must">MUST</span> be rejected entirely.</li>
+        <li>Self-certification is permitted for Bronze and Silver (with 0.7x penalty). Self-certification is <span class="kw-must">PROHIBITED</span> for Gold and Platinum.</li>
+      </ol>
+
+      <h3 id="score-guards">11.7 Score Manipulation Guards</h3>
+      <ol>
+        <li>For Platinum and Gold, <code>testPassRate</code> and <code>codeCoverage</code> <span class="kw-must">MUST</span> be measured by an attestor that is not the subject.</li>
+        <li>The consistency check in §6.3 is normative for Gold and Platinum: if <code>testPassRate &ge; 0.95</code> but <code>vtePassRate &lt; 0.50</code>, trust score <span class="kw-must">MUST</span> be capped at 70.</li>
+        <li>Score history <span class="kw-must">MUST</span> be verifiable. Issuers <span class="kw-must">MUST</span> publish certificate history index with the last 5 certificates.</li>
+        <li>Issuers <span class="kw-must">MUST NOT</span> issue certificates more than 7 days before the evaluation timestamp.</li>
+      </ol>
+
+      <h3 id="ai-verifiers">11.7a Considerations for AI-Native Verifiers</h3>
+      <div class="callout warn">
+        <p><strong>Important:</strong> ATP certificates are increasingly consumed by LLM-based agents. Certificate field content may be processed as part of trust evaluation reasoning, creating a novel injection attack surface.</p>
+      </div>
+      <ol>
+        <li>AI-based verifiers <span class="kw-must">MUST</span> treat all certificate field values as untrusted data, regardless of signature validity. Signature verification confirms data integrity; it does not confirm that field content is safe for AI model consumption.</li>
+        <li>Implementations <span class="kw-should">SHOULD</span> enforce maximum lengths on free-text fields: <code>claim</code> (256 chars), <code>method</code> (128 chars), <code>note</code> (512 chars), <code>name</code> (128 chars).</li>
+        <li>The VTE pass rate metric (§5.2) provides partial mitigation by testing real-world behavior.</li>
+      </ol>
+
+      <h3 id="limitations">11.8 Known Limitations</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Limitation</th><th>Notes</th><th>Target Version</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Quantum computing</strong></td><td>Ed25519 vulnerable to Shor&rsquo;s algorithm. ML-DSA and SLH-DSA reserved in §11.3.</td><td>v1.0.0</td></tr>
+            <tr><td><strong>Nation-state infrastructure attacks</strong></td><td>DNS hijacking, BGP injection can undermine <code>did:web</code> resolution. DNSSEC mitigates partially.</td><td>v1.0.0</td></tr>
+            <tr><td><strong>Zero-knowledge range proofs</strong></td><td>RangeProof specified but not yet required. BBS+ planned for v0.3.0.</td><td>v0.3.0</td></tr>
+            <tr><td><strong>Decentralized issuer governance</strong></td><td>ATP reference registry is currently centralized. Decentralized governance out of scope for v0.2.0.</td><td>v1.0.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- §12 -->
+    <section class="spec-section" id="multi-issuer">
+      <h2><span class="sec-num">12.</span>Multi-Issuer Trust Model</h2>
+      <p>ATP v0.2.0 elevates multi-issuer trust to a first-class protocol feature. A single composite certificate can embed independently-signed profiles from different issuers. Each profile may carry its own <code>issuer</code> and <code>proof</code> block alongside the top-level certificate envelope proof.</p>
+
+      <h4>Issuer Trust Weight Multipliers</h4>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Issuer Tier</th><th>Multiplier</th><th>Condition</th></tr></thead>
+          <tbody>
+            <tr><td><code>self-attested</code></td><td>0.7x</td><td>Subject certifies itself.</td></tr>
+            <tr><td><code>api-sourced</code></td><td>1.0x</td><td>Registered issuer; automated measurement pipeline.</td></tr>
+            <tr><td><code>co-signed</code></td><td>1.2x</td><td>Two independent registered issuers attest to same profile (capped at 1.0).</td></tr>
+            <tr><td><code>enterprise</code></td><td>1.5x</td><td>Enterprise-tier issuer with documented audit trail (capped at 1.0).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Multi-issuer verification requirements: each profile&rsquo;s embedded proof <span class="kw-must">MUST</span> be verified independently. If any profile proof verification fails, that profile&rsquo;s contribution is computed as self-attested (0.7x). For Platinum and Gold, at least 2 distinct profile issuers <span class="kw-must">MUST</span> appear in the <code>proofs</code> array.</p>
+    </section>
+
+    <!-- §13 -->
+    <section class="spec-section" id="lifecycle">
+      <h2><span class="sec-num">13.</span>Certificate Lifecycle</h2>
+
+      <h4>Issuance</h4>
+      <pre><code>Subject requests certificate from Issuer
+  → Issuer runs evaluation (tests, scans, audits)
+  → Issuer computes metrics and trust score
+  → Issuer generates attestations with proofs
+  → Issuer signs certificate
+  → Issuer delivers to Subject (MUST occur within 24h of signing)
+  → Subject publishes at /.well-known/atp/certificate.json
+  → Issuer logs issuance event in its ledger</code></pre>
+
+      <h4>Revocation</h4>
+      <p>Revocation is published as a signed revocation event at <code>/.well-known/atp/revocations/{certificate_id}.json</code>. Verifiers <span class="kw-must">MUST</span> check the revocation endpoint during standard verification. If the endpoint is unreachable, verifiers <span class="kw-must">MUST</span> treat the certificate as <code>unrated</code> for trust-gated operations.</p>
+      <p>Revocation reasons: <code>security_incident</code>, <code>metric_degradation</code>, <code>issuer_key_compromise</code>, <code>subject_request</code>.</p>
+
+      <h4>Expiration</h4>
+      <p>Expired certificates <span class="kw-must">MUST NOT</span> be accepted. A 24-hour grace period is permitted only when renewal is actively in progress, signaled by a machine-readable grace token at <code>/.well-known/atp/renewal-grace/{certificate_id}.json</code>.</p>
+    </section>
+
+    <!-- §14 -->
+    <section class="spec-section" id="privacy">
+      <h2><span class="sec-num">14.</span>Privacy Considerations</h2>
+      <p>The following categories of information <span class="kw-must">MUST NOT</span> appear in any ATP certificate field:</p>
+      <ol>
+        <li><strong>Source code</strong> &mdash; file names, function names, module paths, repository names.</li>
+        <li><strong>Test suite details</strong> &mdash; test file names, test case names, test framework configuration.</li>
+        <li><strong>Internal architecture</strong> &mdash; module names, department names, team names, internal service topology.</li>
+        <li><strong>Agent prompts</strong> &mdash; system prompts, persona descriptions, instruction content.</li>
+        <li><strong>Deployment configuration</strong> &mdash; server hostnames, internal IP ranges, cloud regions, container names.</li>
+        <li><strong>Cost and budget internals</strong> &mdash; per-request costs, monthly burn rate, budget limits.</li>
+        <li><strong>Customer data or PII.</strong></li>
+        <li><strong>Exact financial metrics</strong> &mdash; revenue, MRR, ARR, specific financial figures.</li>
+        <li><strong>Internal governance violation details</strong> &mdash; only aggregate counts are permitted.</li>
+        <li><strong>Private key material</strong> &mdash; signing keys, API tokens, secrets, credentials.</li>
+        <li><strong>DID path components exposing organizational structure</strong> &mdash; use functional role names (<code>quality-assurance</code>, <code>security-review</code>), never internal department or product names.</li>
+      </ol>
+    </section>
+
+    <hr>
+
+    <!-- §16 -->
+    <section class="spec-section" id="security">
+      <h2><span class="sec-num">16.</span>Security Considerations</h2>
+      <p>For the full normative threat model with mitigations for all 25 identified attack vectors, see §11.</p>
+      <ul>
+        <li><strong>Key compromise:</strong> Issuer <span class="kw-must">MUST</span> publish key-rotation event within 24 hours of detection and re-issue all active certificates.</li>
+        <li><strong>Replay attacks:</strong> Certificates are time-bounded. Nonces in hash commitments <span class="kw-must">MUST</span> be cryptographically random and <span class="kw-must">MUST NOT</span> be reused. Maximum clock skew: 5 minutes.</li>
+        <li><strong>Issuer collusion:</strong> Self-certification incurs 0.7x weight penalty. Self-certification <span class="kw-must">MUST NOT</span> be used for Gold or Platinum.</li>
+        <li><strong>Certificate substitution:</strong> Verifiers <span class="kw-must">MUST</span> verify <code>credentialSubject.id</code> matches expected service identity.</li>
+        <li><strong>Downgrade attacks:</strong> Verifiers <span class="kw-must">MUST</span> enforce minimum trust tier requirements.</li>
+        <li><strong>Privacy leakage:</strong> See §14 for the complete MUST NOT disclose list.</li>
+      </ul>
+    </section>
+
+    <!-- §17 -->
+    <section class="spec-section" id="standards">
+      <h2><span class="sec-num">17.</span>Relationship to Existing Standards</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Standard</th><th>Relationship</th></tr></thead>
+          <tbody>
+            <tr><td>W3C Verifiable Credentials 2.0</td><td>ATP certificates ARE W3C VCs with an ATP-specific credential subject schema.</td></tr>
+            <tr><td>W3C DID (Decentralized Identifiers)</td><td>ATP uses <code>did:web</code> for issuer and subject identification.</td></tr>
+            <tr><td>A2A Agent Cards</td><td>ATP extends Agent Card with a <code>trustCertificates</code> capability field.</td></tr>
+            <tr><td>MCP (Model Context Protocol)</td><td>ATP integrates via server manifest metadata.</td></tr>
+            <tr><td>Ed25519 / EdDSA</td><td>ATP uses <code>eddsa-jcs-2022</code> cryptosuite for proof generation.</td></tr>
+            <tr><td>RFC 8615 (.well-known)</td><td>ATP uses <code>.well-known/atp/</code> for discovery.</td></tr>
+            <tr><td>JSON-LD</td><td>ATP certificates are valid JSON-LD documents with a custom context.</td></tr>
+            <tr><td>BBS+ Signatures</td><td>Future ATP versions will support BBS+ for zero-knowledge selective disclosure.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- §18 -->
+    <section class="spec-section" id="scope">
+      <h2><span class="sec-num">18.</span>Scope of Attestation and Liability</h2>
+      <p>ATP certificates are attestations of observed quality posture at the time of evaluation. They are <strong>not</strong> warranties of future performance, safety guarantees, or liability instruments.</p>
+      <ul>
+        <li><strong>Issuers</strong> attest that the certified system met defined thresholds when evaluated. Issuers are not liable for reliance losses beyond the scope of their certification methodology.</li>
+        <li><strong>Verifiers</strong> bear responsibility for correctly implementing the verification protocol, including fail-closed behavior, revocation checking, and expiration enforcement.</li>
+        <li><strong>Certificate consumers</strong> must perform their own risk assessments. An ATP trust tier is one input to a delegation decision, not the sole determinant.</li>
+      </ul>
+    </section>
+
+    <hr>
+
+    <!-- Changelog -->
+    <section class="spec-section" id="changelog">
+      <h2>Changelog</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Version</th><th>Date</th><th>Summary</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>0.2.1</td>
+              <td>2026-02-25</td>
+              <td>Ambiguity audit: 22 findings resolved (7 critical, 9 major, 6 minor). Key changes: revocation check SHOULD→MUST with network-error fallback; grace period machine-readable token mechanism; high-frequency pipeline cert age SHOULD→MUST (72h); issuer rate limits SHOULD→MUST; issuer reputation enforcement SHOULD→MUST; certification ring detection extended to all tiers; score jump justification endpoint; nonce encoding explicitly lowercase hex; grade ordering formalized; MTTR scopes clarified; selective disclosure challenge-response SLA; version pattern strict semver with pre-release tier cap.</td>
+            </tr>
+            <tr>
+              <td>0.2.0</td>
+              <td>2026-02-25</td>
+              <td>Security hardening + multi-issuer architecture. Added Threat Model (25 attack vectors, 7 normative mitigation categories). Privacy section with MUST NOT disclose list. Cryptosuite changed from const to enum with post-quantum suite IDs reserved. Normative fail-closed mandate. Anti-downgrade enforcement. Sybil resistance requirements. Collusion detection and attestor rotation rules. Score manipulation guards for Platinum/Gold.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </article>
+</div>
+
+</body>
+</html>

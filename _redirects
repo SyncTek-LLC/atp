@@ -1,0 +1,33 @@
+# Cloudflare Pages redirects for atp.synctek.io
+# Specification: https://developers.cloudflare.com/pages/configuration/redirects/
+
+# ── Spec redirects ─────────────────────────────────────────────────────────────
+# Redirect bare /spec to the latest versioned spec
+/spec                    /spec/v0.2/              301
+/spec/                   /spec/v0.2/              301
+/spec/v0.2              /spec/v0.2/              301
+
+# ── Schema shortcut ────────────────────────────────────────────────────────────
+# Short URL for the JSON Schema
+/schema                  /v0.2/schema/agent-trust-certificate.json    301
+/schema/                 /v0.2/schema/agent-trust-certificate.json    301
+
+# ── Context shortcut ───────────────────────────────────────────────────────────
+/context                 /v0.2/context            301
+/context/                /v0.2/context            301
+
+# ── Versioned context ─────────────────────────────────────────────────────────
+/v0.2/context/           /v0.2/context            301
+
+# ── Registry shortcut ─────────────────────────────────────────────────────────
+/issuers.json            /registry/issuers.json   301
+
+# ── DID document resolution (did:web spec §3.1) ───────────────────────────────
+# did:web:atp.synctek.io:issuers:quality-assurance
+#   → https://atp.synctek.io/issuers/quality-assurance/did.json
+# Cloudflare Pages serves /issuers/quality-assurance/did.json directly.
+# No redirect needed — directory structure matches DID path.
+
+# ── NIST submission reference ─────────────────────────────────────────────────
+/nist                    /spec/v0.2/#s5           302
+/nist-submission         /spec/v0.2/#s5           302

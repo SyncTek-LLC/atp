@@ -1,0 +1,149 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@protected": true,
+
+    "atp": "https://atp.synctek.io/v0.2/vocab#",
+    "vc": "https://www.w3.org/2018/credentials#",
+    "sec": "https://w3id.org/security#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+
+    "AgentTrustCertificate": {
+      "@id": "atp:AgentTrustCertificate",
+      "@context": {
+        "trustTier": {
+          "@id": "atp:trustTier",
+          "@type": "@vocab",
+          "@vocab": "atp:TrustTier#"
+        },
+        "trustScore": {
+          "@id": "atp:trustScore",
+          "@type": "xsd:integer"
+        },
+        "evaluationTimestamp": {
+          "@id": "atp:evaluationTimestamp",
+          "@type": "xsd:dateTime"
+        },
+        "qualityProfile": {
+          "@id": "atp:qualityProfile",
+          "@type": "@id",
+          "@context": {
+            "testPassRate":              { "@id": "atp:testPassRate", "@type": "atp:RatioMetricValue" },
+            "codeCoverage":              { "@id": "atp:codeCoverage", "@type": "atp:RatioMetricValue" },
+            "vtePassRate":               { "@id": "atp:vtePassRate", "@type": "atp:RatioMetricValue" },
+            "documentationCompleteness": { "@id": "atp:documentationCompleteness", "@type": "atp:RatioMetricValue" },
+            "dependencyHealth":          { "@id": "atp:dependencyHealth" },
+            "issuer":                    { "@id": "atp:profileIssuer" },
+            "proof":                     { "@id": "sec:proof" }
+          }
+        },
+        "securityProfile": {
+          "@id": "atp:securityProfile",
+          "@type": "@id",
+          "@context": {
+            "lastSecurityReview":     { "@id": "atp:lastSecurityReview" },
+            "authenticationRequired": { "@id": "atp:authenticationRequired", "@type": "xsd:boolean" },
+            "authMethods":            { "@id": "atp:authMethods", "@container": "@list" },
+            "dataClassificationMax":  { "@id": "atp:dataClassificationMax" },
+            "encryptionInTransit":    { "@id": "atp:encryptionInTransit", "@type": "xsd:boolean" },
+            "encryptionAtRest":       { "@id": "atp:encryptionAtRest", "@type": "xsd:boolean" },
+            "secretsExposureRisk":    { "@id": "atp:secretsExposureRisk" },
+            "incidentCount90d":       { "@id": "atp:incidentCount90d", "@type": "xsd:integer" },
+            "mttr":                   { "@id": "atp:mttr" },
+            "complianceFrameworks":   { "@id": "atp:complianceFrameworks", "@container": "@list" },
+            "threatModelCurrent":     { "@id": "atp:threatModelCurrent", "@type": "xsd:boolean" },
+            "issuer":                 { "@id": "atp:profileIssuer" },
+            "proof":                  { "@id": "sec:proof" }
+          }
+        },
+        "operationalProfile": {
+          "@id": "atp:operationalProfile",
+          "@type": "@id",
+          "@context": {
+            "uptimeSLA":          { "@id": "atp:uptimeSLA" },
+            "meanResponseTime":   { "@id": "atp:meanResponseTime" },
+            "incidentCount30d":   { "@id": "atp:incidentCount30d", "@type": "xsd:integer" },
+            "mttrHours":          { "@id": "atp:mttrHours", "@type": "xsd:float" },
+            "rollbackCapable":    { "@id": "atp:rollbackCapable", "@type": "xsd:boolean" },
+            "monitoringEnabled":  { "@id": "atp:monitoringEnabled", "@type": "xsd:boolean" },
+            "alertingConfigured": { "@id": "atp:alertingConfigured", "@type": "xsd:boolean" },
+            "issuer":             { "@id": "atp:profileIssuer" },
+            "proof":              { "@id": "sec:proof" }
+          }
+        },
+        "governanceProfile": {
+          "@id": "atp:governanceProfile",
+          "@type": "@id",
+          "@context": {
+            "selfAuditGrade":             { "@id": "atp:selfAuditGrade" },
+            "selfAuditChecks":            { "@id": "atp:selfAuditChecks" },
+            "gateCompletionRate":         { "@id": "atp:gateCompletionRate", "@type": "xsd:float" },
+            "separationOfDutyEnforced":   { "@id": "atp:separationOfDutyEnforced", "@type": "xsd:boolean" },
+            "ledgerIntegrity":            { "@id": "atp:ledgerIntegrity" },
+            "signedLedger":               { "@id": "atp:signedLedger", "@type": "xsd:boolean" },
+            "policySnapshotsAvailable":   { "@id": "atp:policySnapshotsAvailable", "@type": "xsd:boolean" },
+            "lastGovernanceAudit":        { "@id": "atp:lastGovernanceAudit", "@type": "xsd:dateTime" },
+            "violationCount24h":          { "@id": "atp:violationCount24h", "@type": "xsd:integer" },
+            "issuer":                     { "@id": "atp:profileIssuer" },
+            "proof":                      { "@id": "sec:proof" }
+          }
+        },
+        "attestations": {
+          "@id": "atp:attestations",
+          "@container": "@list",
+          "@context": {
+            "claim":        { "@id": "atp:claim" },
+            "result":       { "@id": "atp:result", "@type": "xsd:boolean" },
+            "method":       { "@id": "atp:method" },
+            "proofType":    { "@id": "atp:proofType" },
+            "attestedBy":   { "@id": "atp:attestedBy", "@type": "@id" },
+            "attestedAt":   { "@id": "atp:attestedAt", "@type": "xsd:dateTime" }
+          }
+        },
+        "proofs": {
+          "@id": "atp:proofs",
+          "@container": "@list",
+          "@context": {
+            "profileType":        { "@id": "atp:profileType" },
+            "issuerDid":          { "@id": "atp:issuerDid", "@type": "@id" },
+            "issuerTier":         { "@id": "atp:issuerTier" },
+            "verificationMethod": { "@id": "sec:verificationMethod", "@type": "@id" },
+            "proofValue":         { "@id": "sec:proofValue" },
+            "cryptosuite":        { "@id": "sec:cryptosuite" },
+            "created":            { "@id": "sec:created", "@type": "xsd:dateTime" }
+          }
+        },
+        "dependencies": {
+          "@id": "atp:dependencies",
+          "@container": "@list",
+          "@context": {
+            "serviceId":      { "@id": "atp:serviceId", "@type": "@id" },
+            "requiredTier":   { "@id": "atp:requiredTier" },
+            "currentTier":    { "@id": "atp:currentTier" },
+            "certificateUrl": { "@id": "atp:certificateUrl", "@type": "@id" },
+            "validUntil":     { "@id": "atp:validUntil", "@type": "xsd:dateTime" }
+          }
+        },
+        "scoreUnavailable":       { "@id": "atp:scoreUnavailable", "@type": "xsd:boolean" },
+        "scoreJumpJustification": { "@id": "atp:scoreJumpJustification", "@type": "@id" }
+      }
+    },
+
+    "AgentTrustIssuer": { "@id": "atp:AgentTrustIssuer" },
+    "AgentService":     { "@id": "atp:AgentService" },
+    "RatioMetricValue": { "@id": "atp:RatioMetricValue" },
+
+    "TrustTier": { "@id": "atp:TrustTier" },
+    "Platinum":  { "@id": "atp:TrustTier#Platinum" },
+    "Gold":      { "@id": "atp:TrustTier#Gold" },
+    "Silver":    { "@id": "atp:TrustTier#Silver" },
+    "Bronze":    { "@id": "atp:TrustTier#Bronze" },
+    "Unrated":   { "@id": "atp:TrustTier#Unrated" },
+
+    "DataIntegrityProof":          { "@id": "sec:DataIntegrityProof" },
+    "Sha256HashCommitment":        { "@id": "atp:Sha256HashCommitment" },
+    "SelectiveDisclosure":         { "@id": "atp:SelectiveDisclosure" },
+    "SignedReportReference":       { "@id": "atp:SignedReportReference" },
+    "Ed25519Signature2020":        { "@id": "sec:Ed25519Signature2020" }
+  }
+}

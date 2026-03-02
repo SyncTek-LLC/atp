@@ -1,0 +1,71 @@
+{
+  "$schema": "https://atp.synctek.io/v0.2/schema/issuer-registry.json",
+  "registryVersion": "0.2.1",
+  "publishedAt": "2026-03-09T00:00:00Z",
+  "registryDid": "did:web:atp.synctek.io:registry",
+  "description": "ATP Trusted Issuer Registry. Issuers listed here are approved to issue Gold and Platinum tier certificates. Bronze and Silver tier certificates may be issued by unregistered issuers (with self-attestation weight penalty applied per ATP §11.5).",
+  "governanceNote": "This registry is currently maintained by SyncTek LLC. The ATP specification envisions eventual multi-stakeholder governance. See https://atp.synctek.io/spec/v0.2/#sybil for requirements and https://atp.synctek.io/spec/v0.2/#s5 for context on the CA/Browser Forum governance model analogy.",
+  "issuers": [
+    {
+      "id": "did:web:atp.synctek.io:issuers:quality-assurance",
+      "name": "Quality Assurance Authority",
+      "type": "AgentTrustIssuer",
+      "domain": "atp.synctek.io",
+      "issuerTier": "api-sourced",
+      "profileDomains": ["quality", "governance"],
+      "description": "Issues quality and governance profile certificates. Evaluates automated test results, code coverage, VTE scenario pass rates, documentation completeness, and governance audit grades.",
+      "didDocument": "https://atp.synctek.io/issuers/quality-assurance/did.json",
+      "publicKeyEndpoint": "https://atp.synctek.io/.well-known/atp/keys/",
+      "methodologyUrl": "https://atp.synctek.io/spec/v0.2/#quality-profile",
+      "registeredAt": "2026-03-09T00:00:00Z",
+      "status": "active",
+      "revocationRate90d": 0.0,
+      "certificatesIssued": 0,
+      "contact": "standards@synctek.io"
+    },
+    {
+      "id": "did:web:atp.synctek.io:issuers:security-review",
+      "name": "Security Review Authority",
+      "type": "AgentTrustIssuer",
+      "domain": "atp.synctek.io",
+      "issuerTier": "api-sourced",
+      "profileDomains": ["security"],
+      "description": "Issues security profile certificates. Evaluates vulnerability scanning results, authentication posture, encryption configuration, secrets exposure risk, incident history, and security review findings.",
+      "didDocument": "https://atp.synctek.io/issuers/security-review/did.json",
+      "publicKeyEndpoint": "https://atp.synctek.io/.well-known/atp/keys/",
+      "methodologyUrl": "https://atp.synctek.io/spec/v0.2/#security-profile",
+      "registeredAt": "2026-03-09T00:00:00Z",
+      "status": "active",
+      "revocationRate90d": 0.0,
+      "certificatesIssued": 0,
+      "contact": "standards@synctek.io"
+    },
+    {
+      "id": "did:web:atp.synctek.io:issuers:operations-monitoring",
+      "name": "Operations Monitoring Authority",
+      "type": "AgentTrustIssuer",
+      "domain": "atp.synctek.io",
+      "issuerTier": "api-sourced",
+      "profileDomains": ["operational"],
+      "description": "Issues operational profile certificates. Evaluates uptime SLA compliance, response latency, incident counts, monitoring infrastructure, rollback capability, and alerting configuration.",
+      "didDocument": "https://atp.synctek.io/issuers/operations-monitoring/did.json",
+      "publicKeyEndpoint": "https://atp.synctek.io/.well-known/atp/keys/",
+      "methodologyUrl": "https://atp.synctek.io/spec/v0.2/#operational-profile",
+      "registeredAt": "2026-03-09T00:00:00Z",
+      "status": "active",
+      "revocationRate90d": 0.0,
+      "certificatesIssued": 0,
+      "contact": "standards@synctek.io"
+    }
+  ],
+  "revokedIssuers": [],
+  "registrySignature": {
+    "note": "This registry will be signed with Ed25519 when the signing infrastructure is operational. Signature field is a placeholder.",
+    "type": "DataIntegrityProof",
+    "cryptosuite": "eddsa-jcs-2022",
+    "created": "2026-03-09T00:00:00Z",
+    "verificationMethod": "did:web:atp.synctek.io:registry#key-1",
+    "proofPurpose": "assertionMethod",
+    "proofValue": "PLACEHOLDER_NOT_YET_SIGNED"
+  }
+}

@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent Trust Protocol (ATP)</title>
+  <meta name="description" content="Open specification for machine-readable agent trust certification. ATP defines cryptographically verifiable certificates for autonomous AI agent systems.">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d1117;
+      --bg2:       #161b22;
+      --bg3:       #1c2128;
+      --border:    #30363d;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --accent:    #58a6ff;
+      --accent2:   #3fb950;
+      --platinum:  #e3c87b;
+      --gold:      #d4a017;
+      --silver:    #8d9db6;
+      --bronze:    #c97a3b;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Header ── */
+    .site-header {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 0;
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .logo {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-dot { color: var(--accent); }
+    .header-nav { display: flex; gap: 24px; }
+    .header-nav a { color: var(--muted); font-size: 0.875rem; }
+    .header-nav a:hover { color: var(--text); text-decoration: none; }
+
+    /* ── Hero ── */
+    .hero {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 72px 24px 56px;
+      text-align: center;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .badge-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent2);
+      flex-shrink: 0;
+    }
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 20px;
+      color: var(--text);
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero-sub {
+      font-size: clamp(1rem, 2.2vw, 1.2rem);
+      color: var(--muted);
+      max-width: 640px;
+      margin: 0 auto 36px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      text-decoration: none;
+    }
+    .btn:hover { opacity: 0.85; text-decoration: none; }
+    .btn-primary { background: var(--accent); color: #0d1117; }
+    .btn-secondary { background: var(--bg2); color: var(--text); border: 1px solid var(--border); }
+
+    /* ── Main layout ── */
+    .main { max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+    /* ── Section headers ── */
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    h2.section-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .section-desc {
+      color: var(--muted);
+      max-width: 620px;
+      margin-bottom: 32px;
+    }
+
+    /* ── About cards ── */
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 64px;
+    }
+    .about-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 24px;
+    }
+    .about-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .about-card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .card-icon {
+      font-size: 1.4rem;
+      margin-bottom: 12px;
+    }
+
+    /* ── What is ATP prose ── */
+    .prose-section { margin-bottom: 64px; }
+    .prose-section p {
+      color: var(--muted);
+      margin-bottom: 16px;
+      max-width: 760px;
+    }
+    .prose-section p strong { color: var(--text); }
+
+    /* ── Tiers table ── */
+    .tiers-section { margin-bottom: 64px; }
+    .tier-table-wrap { overflow-x: auto; }
+    table.tier-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+    .tier-table th {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .tier-table td {
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      vertical-align: top;
+    }
+    .tier-table tr:hover td { background: var(--bg3); }
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .tier-platinum { background: rgba(227,200,123,0.12); color: var(--platinum); }
+    .tier-gold     { background: rgba(212,160,23,0.12);  color: var(--gold); }
+    .tier-silver   { background: rgba(141,157,182,0.12); color: var(--silver); }
+    .tier-bronze   { background: rgba(201,122,59,0.12);  color: var(--bronze); }
+    .tier-unrated  { background: rgba(139,148,158,0.12); color: var(--muted); }
+
+    /* ── Resources grid ── */
+    .resources-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      margin-bottom: 64px;
+    }
+    .resource-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s;
+      text-decoration: none;
+      color: inherit;
+    }
+    .resource-card:hover { border-color: var(--accent); text-decoration: none; }
+    .resource-card .res-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .resource-card .res-desc {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .resource-card .res-meta {
+      font-size: 0.78rem;
+      color: var(--accent);
+      margin-top: auto;
+    }
+
+    /* ── Principles ── */
+    .principles-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 64px;
+    }
+    .principle-item {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 16px 20px;
+    }
+    .principle-item h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .principle-item p {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    /* ── NIST banner ── */
+    .nist-banner {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent2);
+      border-radius: 0 8px 8px 0;
+      padding: 20px 24px;
+      margin-bottom: 64px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .nist-banner .banner-icon { font-size: 1.6rem; flex-shrink: 0; }
+    .nist-banner h3 { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .nist-banner p { font-size: 0.875rem; color: var(--muted); }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .footer-inner { max-width: 1100px; margin: 0 auto; }
+    .footer-links {
+      display: flex;
+      gap: 24px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .footer-links a { font-size: 0.875rem; color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+    .footer-copy { font-size: 0.8rem; color: var(--muted); }
+
+    /* ── Divider ── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+
+    @media (max-width: 600px) {
+      .hero { padding: 48px 16px 40px; }
+      .main { padding: 0 16px 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="logo">
+      <span>ATP</span><span class="logo-dot">//</span><span style="color:var(--muted);font-weight:400">atp.synctek.io</span>
+    </div>
+    <nav class="header-nav">
+      <a href="/spec/v0.2/">Specification</a>
+      <a href="/v0.2/schema/agent-trust-certificate.json">JSON Schema</a>
+      <a href="/registry/issuers.json">Issuer Registry</a>
+      <a href="https://github.com/SyncTek-LLC/atp">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    v0.2.1 &mdash; Draft Specification &mdash; NIST CAISI Submission
+  </div>
+  <h1>Agent <span>Trust</span> Protocol</h1>
+  <p class="hero-sub">Open specification for machine-readable agent trust certification. Cryptographically verifiable. Standards-compatible. Designed for the multi-agent web.</p>
+  <div class="hero-actions">
+    <a href="/spec/v0.2/" class="btn btn-primary">Read the Specification</a>
+    <a href="https://github.com/SyncTek-LLC/atp" class="btn btn-secondary">View on GitHub</a>
+  </div>
+</section>
+
+<main class="main">
+
+  <!-- What is ATP -->
+  <section class="prose-section">
+    <p class="section-label">Overview</p>
+    <h2 class="section-title">What is ATP?</h2>
+    <p>
+      The <strong>Agent Trust Protocol (ATP)</strong> defines a machine-readable, cryptographically signed certificate format that enables autonomous agents to prove quality, security, and operational fitness to other agents and platforms — without exposing sensitive internal data.
+    </p>
+    <p>
+      ATP certificates are to agent services what SSL certificates are to web endpoints: <strong>verifiable, time-bounded assertions of trustworthiness</strong> issued by an authority that can be validated by any consumer. The internet&rsquo;s trust model evolved in layers &mdash; TCP/IP for connectivity, TLS for channel security, X.509 for server identity, OAuth for user identity. ATP addresses the missing layer: <em>quality and safety trust between autonomous agents</em>.
+    </p>
+    <p>
+      Built on <strong>W3C Verifiable Credentials 2.0</strong>, signed with <strong>Ed25519</strong>, and discoverable via <strong>RFC 8615 <code>.well-known/</code></strong>, ATP is designed to integrate with the agent ecosystem as it exists today &mdash; no greenfield adoption required. A2A Agent Cards, MCP server manifests, and any service capable of serving JSON from a well-known path can publish and consume ATP certificates.
+    </p>
+    <p>
+      ATP is proposed as an open framework. The specification is published under Apache 2.0 / CC BY 4.0. SyncTek LLC submitted ATP to the NIST Collaborative AI Safety Initiative (CAISI) in March 2026 as a starting point for community-led standardization.
+    </p>
+  </section>
+
+  <!-- Design principles -->
+  <section>
+    <p class="section-label">Design Principles</p>
+    <h2 class="section-title">Built on six invariants</h2>
+    <p class="section-desc">Every ATP design decision traces back to these principles.</p>
+    <div class="principles-list">
+      <div class="principle-item">
+        <h4>Verifiable over claimed</h4>
+        <p>Every metric must be backed by a cryptographic proof or attestation chain. Self-reported claims are explicitly marked as such and carry reduced weight.</p>
+      </div>
+      <div class="principle-item">
+        <h4>Selective disclosure</h4>
+        <p>Agents can prove facts about their quality without revealing source code, test suites, or internal architecture. Proving &ldquo;coverage &ge; 80%&rdquo; does not require revealing the exact figure.</p>
+      </div>
+      <div class="principle-item">
+        <h4>Composable</h4>
+        <p>Certificates are modular. A quality certificate, a security certificate, and a compliance certificate from different issuers can coexist and be independently verified.</p>
+      </div>
+      <div class="principle-item">
+        <h4>Time-bounded</h4>
+        <p>Every certificate has an explicit validity period. Stale certificates are invalid. No perpetual trust. Platinum and Gold certificates expire in 30 days.</p>
+      </div>
+      <div class="principle-item">
+        <h4>Anti-gaming</h4>
+        <p>Third-party attestation is required for high tiers. Self-certification carries a 0.7x weight penalty. Consistency cross-checks detect metric theater. Historical trend requirements block anomalous score jumps.</p>
+      </div>
+      <div class="principle-item">
+        <h4>Interoperable</h4>
+        <p>Built on JSON-LD and W3C VC 2.0. Discoverable via RFC 8615. Compatible with A2A Agent Cards and MCP server manifests. Implementable without SyncTek tooling.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Trust tiers -->
+  <section class="tiers-section">
+    <p class="section-label">Trust Tiers</p>
+    <h2 class="section-title">Five tiers, one composite score</h2>
+    <p class="section-desc">The trust score (0&ndash;100) is a weighted composite of quality (35%), security (30%), operational (20%), and governance (15%) profiles.</p>
+    <div class="tier-table-wrap">
+      <table class="tier-table">
+        <thead>
+          <tr>
+            <th>Tier</th>
+            <th>Score</th>
+            <th>Max Validity</th>
+            <th>Key Requirements</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tier-badge tier-platinum">Platinum</span></td>
+            <td>95&ndash;100</td>
+            <td>30 days</td>
+            <td>Zero critical/high vulns. Zero incidents (30d). Audit grade A. VTE pass rate &ge; 90%. Third-party security attestation.</td>
+          </tr>
+          <tr>
+            <td><span class="tier-badge tier-gold">Gold</span></td>
+            <td>80&ndash;94</td>
+            <td>30 days</td>
+            <td>Zero critical vulnerabilities. Audit grade A or B+. Test pass rate &ge; 95%. Code coverage &ge; 70%.</td>
+          </tr>
+          <tr>
+            <td><span class="tier-badge tier-silver">Silver</span></td>
+            <td>60&ndash;79</td>
+            <td>60 days</td>
+            <td>Zero critical vulnerabilities. Audit grade B&minus; or above. Test pass rate &ge; 85%.</td>
+          </tr>
+          <tr>
+            <td><span class="tier-badge tier-bronze">Bronze</span></td>
+            <td>40&ndash;59</td>
+            <td>90 days</td>
+            <td>Test pass rate &ge; 70%. Security review within 90 days.</td>
+          </tr>
+          <tr>
+            <td><span class="tier-badge tier-unrated">Unrated</span></td>
+            <td>0&ndash;39</td>
+            <td>30 days</td>
+            <td>Missing required metrics or fails Bronze threshold. Certificate is valid but marks low confidence.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- About cards -->
+  <section>
+    <p class="section-label">Certificate Architecture</p>
+    <h2 class="section-title">Four trust profiles</h2>
+    <p class="section-desc">Each ATP certificate contains four independently-attestable profiles, each signed by the relevant authority.</p>
+    <div class="about-grid">
+      <div class="about-card">
+        <div class="card-icon">&#9989;</div>
+        <h3>Quality Profile</h3>
+        <p>Automated test pass rates, code coverage, VTE (virtual test environment) scenario results, and documentation completeness. Answers: <em>Does it do what it claims?</em></p>
+      </div>
+      <div class="about-card">
+        <div class="card-icon">&#128274;</div>
+        <h3>Security Profile</h3>
+        <p>Vulnerability counts by severity, authentication posture, encryption status, incident history, and secrets exposure risk. Answers: <em>Is it safe to work with?</em></p>
+      </div>
+      <div class="about-card">
+        <div class="card-icon">&#128200;</div>
+        <h3>Operational Profile</h3>
+        <p>Uptime SLA vs. measured, P95 response latency, incident counts over 30 days, and monitoring infrastructure. Answers: <em>Will it be available?</em></p>
+      </div>
+      <div class="about-card">
+        <div class="card-icon">&#128203;</div>
+        <h3>Governance Profile</h3>
+        <p>System health audit grade, gate completion rate, separation-of-duty enforcement, ledger integrity, and violation counts. Answers: <em>Is it operating under meaningful oversight?</em></p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- NIST banner -->
+  <div class="nist-banner">
+    <div class="banner-icon">&#127968;</div>
+    <div>
+      <h3>Submitted to NIST CAISI &mdash; March 2026</h3>
+      <p>ATP was submitted to the NIST Collaborative AI Safety Initiative (CAISI) Request for Information as a proposed framework for establishing agent trust as a formal standard category. SyncTek proposes that NIST evaluate minimum trust tier requirements for government agent deployments and establish a multi-stakeholder trusted issuer registry.</p>
+    </div>
+  </div>
+
+  <!-- Resources -->
+  <section>
+    <p class="section-label">Resources</p>
+    <h2 class="section-title">Specification &amp; schemas</h2>
+    <p class="section-desc">All resources are static and freely accessible. No registration or API key required.</p>
+    <div class="resources-grid">
+      <a href="/spec/v0.2/" class="resource-card">
+        <div class="res-title">&#128196; Full Specification</div>
+        <div class="res-desc">Complete normative ATP specification including certificate structure, proof system, threat model, and verification flows.</div>
+        <div class="res-meta">spec/v0.2/ &rarr;</div>
+      </a>
+      <a href="/v0.2/schema/agent-trust-certificate.json" class="resource-card">
+        <div class="res-title">&#128736; JSON Schema</div>
+        <div class="res-desc">JSON Schema (draft 2020-12) for ATP certificate validation. Use to validate certificates in your verifier implementation.</div>
+        <div class="res-meta">v0.2/schema/agent-trust-certificate.json &rarr;</div>
+      </a>
+      <a href="/v0.2/context" class="resource-card">
+        <div class="res-title">&#128279; JSON-LD Context</div>
+        <div class="res-desc">JSON-LD context extending W3C VC 2.0 with ATP-specific terms. Reference in your @context array.</div>
+        <div class="res-meta">v0.2/context &rarr;</div>
+      </a>
+      <a href="/registry/issuers.json" class="resource-card">
+        <div class="res-title">&#127760; Issuer Registry</div>
+        <div class="res-desc">Trusted issuer registry. Required for Gold and Platinum tier certificate validation. Updated as issuers are registered.</div>
+        <div class="res-meta">registry/issuers.json &rarr;</div>
+      </a>
+      <a href="/issuers/quality-assurance/did.json" class="resource-card">
+        <div class="res-title">&#128273; Quality Assurance DID</div>
+        <div class="res-desc">DID document for the quality-assurance issuer. Contains verification methods for signature validation.</div>
+        <div class="res-meta">issuers/quality-assurance/did.json &rarr;</div>
+      </a>
+      <a href="https://github.com/SyncTek-LLC/atp" class="resource-card">
+        <div class="res-title">&#128038; GitHub Repository</div>
+        <div class="res-desc">Specification source, issue tracker, and contribution guidelines. Apache 2.0 (implementation) + CC BY 4.0 (spec).</div>
+        <div class="res-meta">github.com/SyncTek-LLC/atp &rarr;</div>
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-links">
+      <a href="/spec/v0.2/">Specification</a>
+      <a href="/v0.2/schema/agent-trust-certificate.json">JSON Schema</a>
+      <a href="/v0.2/context">JSON-LD Context</a>
+      <a href="/registry/issuers.json">Issuer Registry</a>
+      <a href="https://github.com/SyncTek-LLC/atp">GitHub</a>
+      <a href="https://synctek.io">SyncTek</a>
+    </div>
+    <p class="footer-copy">Maintained by SyncTek LLC &nbsp;&mdash;&nbsp; Apache 2.0 (implementation) + CC BY 4.0 (specification) &nbsp;&mdash;&nbsp; v0.2.1 Draft</p>
+  </div>
+</footer>
+
+</body>
+</html>

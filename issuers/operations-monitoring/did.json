@@ -1,0 +1,47 @@
+{
+  "@context": [
+    "https://www.w3.org/ns/did/v1",
+    "https://w3id.org/security/suites/ed25519-2020/v1"
+  ],
+  "id": "did:web:atp.synctek.io:issuers:operations-monitoring",
+  "controller": "did:web:atp.synctek.io",
+  "name": "Operations Monitoring Authority",
+  "description": "ATP issuer authority for operational profile certificates. Issues certificates attesting to uptime SLA compliance, response latency measurements, incident counts, monitoring infrastructure status, rollback capability, and alerting configuration.",
+  "verificationMethod": [
+    {
+      "id": "did:web:atp.synctek.io:issuers:operations-monitoring#key-1",
+      "type": "Ed25519VerificationKey2020",
+      "controller": "did:web:atp.synctek.io:issuers:operations-monitoring",
+      "publicKeyMultibase": "EXAMPLE_PLACEHOLDER_zGd4pRkNWqaMaBFfDNPMJuXkHbVuGCJmCH5B7WKJ4AJXq",
+      "_note": "This is a placeholder public key for example purposes. Replace with actual Ed25519 key before production use. Format: z + base58btc-encoded Ed25519 public key bytes."
+    }
+  ],
+  "authentication": [
+    "did:web:atp.synctek.io:issuers:operations-monitoring#key-1"
+  ],
+  "assertionMethod": [
+    "did:web:atp.synctek.io:issuers:operations-monitoring#key-1"
+  ],
+  "keyAgreement": [],
+  "service": [
+    {
+      "id": "did:web:atp.synctek.io:issuers:operations-monitoring#certificate-endpoint",
+      "type": "ATPCertificateService",
+      "serviceEndpoint": "https://atp.synctek.io/issuers/operations-monitoring/issue"
+    },
+    {
+      "id": "did:web:atp.synctek.io:issuers:operations-monitoring#revocation-endpoint",
+      "type": "ATPRevocationService",
+      "serviceEndpoint": "https://atp.synctek.io/.well-known/atp/revocations/"
+    },
+    {
+      "id": "did:web:atp.synctek.io:issuers:operations-monitoring#challenge-endpoint",
+      "type": "ATPChallengeService",
+      "serviceEndpoint": "https://atp.synctek.io/.well-known/atp/challenge/"
+    }
+  ],
+  "keyHistory": "https://atp.synctek.io/.well-known/atp/keys/history.json",
+  "issuerRegistryEntry": "https://atp.synctek.io/registry/issuers.json",
+  "created": "2026-03-09T00:00:00Z",
+  "updated": "2026-03-09T00:00:00Z"
+}
